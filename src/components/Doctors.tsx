@@ -8,7 +8,7 @@ import {
   saveDoctorPresence,
   type DoctorAppointmentStatus,
 } from "../doctorAvailability.js";
-import { formatDisplayName } from "../i18n.js";
+import { formatDisplayName, useAutoLocalizedText } from "../i18n.js";
 import { RoleID, type UserSession } from "../types.js";
 import DoctorModal from "./DoctorModal.jsx";
 
@@ -82,6 +82,20 @@ const isPersonalInfoRecord = (value: unknown): value is PersonalInfoRecord => {
     )
   );
 };
+
+interface AutoLocalizedValueProps {
+  text: string;
+  className?: string;
+}
+
+function AutoLocalizedValue({ text, className = "" }: AutoLocalizedValueProps) {
+  const localizedText = useAutoLocalizedText(text);
+  return (
+    <span dir="auto" className={`block ${className}`}>
+      {localizedText}
+    </span>
+  );
+}
 
 export default function Doctors({ user, searchTerm }: DoctorsProps) {
   const { t, i18n } = useTranslation();
@@ -350,7 +364,7 @@ export default function Doctors({ user, searchTerm }: DoctorsProps) {
                       </span>
                     </td>
                     <td className="px-6 py-4 text-start font-semibold text-on-surface">
-                      <span dir="auto">{doctor.Specialization}</span>
+                      <AutoLocalizedValue text={doctor.Specialization} />
                     </td>
                     <td className="px-6 py-4 text-start font-semibold text-on-surface">
                       <span dir="auto">
@@ -426,7 +440,11 @@ export default function Doctors({ user, searchTerm }: DoctorsProps) {
                       <span dir="auto">{doctor.Email || t("doctors.table.notProvided")}</span>
                     </td>
                     <td className="px-6 py-4 text-start font-semibold text-on-surface">
-                      <span dir="auto">{doctor.Address || t("doctors.table.notProvided")}</span>
+                      {doctor.Address ? (
+                        <AutoLocalizedValue text={doctor.Address} />
+                      ) : (
+                        t("doctors.table.notProvided")
+                      )}
                     </td>
                   </tr>
                 ))}

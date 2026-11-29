@@ -3,7 +3,7 @@ import { CheckCircle2, Pencil, Plus, ShieldAlert, Trash2, Users } from "lucide-r
 import { useTranslation } from "react-i18next";
 import { apiClient } from "../api.js";
 import { RoleID, type PatientRecord, type UserSession } from "../types.js";
-import { formatDisplayName } from "../i18n.js";
+import { formatDisplayName, useAutoLocalizedText } from "../i18n.js";
 import PatientModal from "./PatientModal.jsx";
 
 interface PatientsProps {
@@ -58,6 +58,20 @@ const isPersonalInfoRecord = (value: unknown): value is PersonalInfoRecord => {
     )
   );
 };
+
+interface AutoLocalizedValueProps {
+  text: string;
+  className?: string;
+}
+
+function AutoLocalizedValue({ text, className = "" }: AutoLocalizedValueProps) {
+  const localizedText = useAutoLocalizedText(text);
+  return (
+    <span dir="auto" className={`block ${className}`}>
+      {localizedText}
+    </span>
+  );
+}
 
 export default function Patients({ user, searchTerm }: PatientsProps) {
   const { t, i18n } = useTranslation();
@@ -333,11 +347,11 @@ export default function Patients({ user, searchTerm }: PatientsProps) {
                         <span dir="auto">{patient.Email || t("patients.table.notProvided")}</span>
                       </td>
                       <td className="px-6 py-4 text-start font-semibold text-on-surface">
-                        <span dir="auto">
-                          {typeof patient.Address === "string" && patient.Address.trim()
-                            ? patient.Address
-                            : t("patients.table.notProvided")}
-                        </span>
+                        {typeof patient.Address === "string" && patient.Address.trim() ? (
+                          <AutoLocalizedValue text={patient.Address} />
+                        ) : (
+                          t("patients.table.notProvided")
+                        )}
                       </td>
                       <td className="px-6 py-4 text-start font-semibold text-on-surface">
                         {patient.DateOfBirth || t("patients.table.notProvided")}
