@@ -2,7 +2,12 @@ import React, { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Plus, Search, ShieldAlert, Stethoscope } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { apiClient } from "../api.js";
-import { getUnavailableDoctorIds } from "../doctorAvailability.js";
+import {
+  getDoctorAvailabilityStatus,
+  getDoctorPresenceMap,
+  saveDoctorPresence,
+  type DoctorAppointmentStatus,
+} from "../doctorAvailability.js";
 import { RoleID, type UserSession } from "../types.js";
 import DoctorModal from "./DoctorModal.jsx";
 
@@ -13,11 +18,6 @@ interface DoctorRecord {
   Specialization: string;
   Specialty?: string | null;
   ClinicNumber?: string | number | null;
-}
-
-interface AppointmentRecord {
-  DoctorID: number | string;
-  Status: string;
 }
 
 interface PersonalInfoRecord {
@@ -32,7 +32,6 @@ interface DoctorDirectoryEntry extends DoctorRecord {
   Email: string;
   Address: string;
   ClinicNumber: string;
-  HasActiveAppointment: boolean;
 }
 
 interface DoctorsProps {
@@ -57,12 +56,15 @@ const isDoctorRecord = (value: unknown): value is DoctorRecord => {
   );
 };
 
-const isAppointmentRecord = (value: unknown): value is AppointmentRecord => {
+const isAppointmentRecord = (
+  value: unknown,
+): value is DoctorAppointmentStatus => {
   if (!value || typeof value !== "object") return false;
   const record = value as Record<string, unknown>;
   return (
     (typeof record.DoctorID === "number" || typeof record.DoctorID === "string") &&
-    typeof record.Status === "string"
+    typeof record.Status === "string" &&
+    typeof record.AppointmentDate === "string"
   );
 };
 
@@ -83,8 +85,12 @@ const isPersonalInfoRecord = (value: unknown): value is PersonalInfoRecord => {
 export default function Doctors({ user, searchTerm }: DoctorsProps) {
   const { t, i18n } = useTranslation();
   const [doctors, setDoctors] = useState<DoctorDirectoryEntry[]>([]);
+  const [appointments, setAppointments] = useState<DoctorAppointmentStatus[]>([]);
+  const [doctorPresence, setDoctorPresence] = useState<Record<string, boolean>>({});
+  const [now, setNow] = useState(() => new Date());
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [presenceError, setPresenceError] = useState<string | null>(null);
   const [notification, setNotification] = useState<string | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [filterTerm, setFilterTerm] = useState("");
@@ -116,7 +122,10 @@ export default function Doctors({ user, searchTerm }: DoctorsProps) {
       const personalInfoByUserId = new Map(
         personalInfoRecords.map((record) => [String(record.UserID), record]),
       );
-      const unavailableDoctorIds = getUnavailableDoctorIds(appointmentRecords);
+      setAppointments(appointmentRecords);
+      setDoctorPresence(
+        getDoctorPresenceMap(doctorRecords.map((doctor) => doctor.DoctorID)),
+      );
       setDoctors(
         doctorRecords.map((doctor) => {
           const personalInfo = personalInfoByUserId.get(String(doctor.UserID));
@@ -127,7 +136,6 @@ export default function Doctors({ user, searchTerm }: DoctorsProps) {
             Email: personalInfo?.Email ?? "",
             Address: personalInfo?.Address ?? "",
             ClinicNumber: String(doctor.ClinicNumber ?? ""),
-            HasActiveAppointment: unavailableDoctorIds.has(String(doctor.DoctorID)),
           };
         }),
       );
@@ -142,6 +150,25 @@ export default function Doctors({ user, searchTerm }: DoctorsProps) {
   useEffect(() => {
     if (user.roleId === RoleID.Admin) void fetchDoctors();
   }, [user.roleId]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const handlePresenceChange = (doctorId: number | string, isPresent: boolean) => {
+    try {
+      saveDoctorPresence(doctorId, isPresent);
+      setDoctorPresence((previousPresence) => ({
+        ...previousPresence,
+        [String(doctorId)]: isPresent,
+      }));
+      setPresenceError(null);
+    } catch (error) {
+      console.error("Failed to save doctor presence:", error);
+      setPresenceError("doctors.errors.presenceSaveFailed");
+    }
+  };
 
   const sortedDoctors = useMemo(
     () =>
@@ -223,6 +250,12 @@ export default function Doctors({ user, searchTerm }: DoctorsProps) {
           <span>{t(errorMsg)}</span>
         </div>
       )}
+      {presenceError && (
+        <div role="alert" className="flex items-center gap-2 rounded-xl border border-rose-500/20 bg-rose-50 p-4 text-sm font-semibold text-rose-800">
+          <ShieldAlert className="h-5 w-5 shrink-0 text-rose-600" />
+          <span>{t(presenceError)}</span>
+        </div>
+      )}
 
       <section className="overflow-hidden rounded-2xl border border-outline-variant bg-white shadow-sm">
         <div className="flex flex-col gap-3 border-b border-outline-variant bg-slate-50/50 px-6 py-4 md:flex-row md:items-center md:justify-between">
@@ -286,6 +319,7 @@ export default function Doctors({ user, searchTerm }: DoctorsProps) {
                     "name",
                     "specialization",
                     "clinicNumber",
+                    "presence",
                     "availability",
                     "email",
                     "address",
@@ -314,19 +348,66 @@ export default function Doctors({ user, searchTerm }: DoctorsProps) {
                       </span>
                     </td>
                     <td className="px-6 py-4 text-start">
-                      <span
-                        className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ${
-                          doctor.HasActiveAppointment
-                            ? "bg-amber-50 text-amber-800"
-                            : "bg-emerald-50 text-emerald-800"
-                        }`}
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={doctorPresence[String(doctor.DoctorID)] ?? true}
+                        aria-label={t("doctors.table.presenceToggle", {
+                          name: doctor.FullName || `#${doctor.DoctorID}`,
+                        })}
+                        onClick={() =>
+                          handlePresenceChange(
+                            doctor.DoctorID,
+                            !(doctorPresence[String(doctor.DoctorID)] ?? true),
+                          )
+                        }
+                        className="inline-flex items-center gap-2 text-xs font-semibold text-on-surface"
                       >
+                        <span
+                          className={`relative h-6 w-11 rounded-full transition-colors ${
+                            doctorPresence[String(doctor.DoctorID)] ?? true
+                              ? "bg-emerald-500"
+                              : "bg-slate-400"
+                          }`}
+                        >
+                          <span
+                            className={`absolute top-1 start-1 h-4 w-4 rounded-full bg-white transition-transform ${
+                              (doctorPresence[String(doctor.DoctorID)] ?? true)
+                                ? i18n.language.startsWith("ar")
+                                  ? "-translate-x-6"
+                                  : "translate-x-6"
+                                : ""
+                            }`}
+                          />
+                        </span>
                         {t(
-                          doctor.HasActiveAppointment
-                            ? "doctors.table.scheduled"
-                            : "doctors.table.available",
+                          doctorPresence[String(doctor.DoctorID)] ?? true
+                            ? "doctors.table.present"
+                            : "doctors.table.offDuty",
                         )}
-                      </span>
+                      </button>
+                    </td>
+                    <td className="px-6 py-4 text-start">
+                      {(() => {
+                        const availability = getDoctorAvailabilityStatus(
+                          doctor.DoctorID,
+                          appointments,
+                          doctorPresence[String(doctor.DoctorID)] ?? true,
+                          now,
+                        );
+                        const statusClassName = {
+                          "off-duty": "bg-slate-100 text-slate-700",
+                          "in-session": "bg-amber-50 text-amber-800",
+                          available: "bg-emerald-50 text-emerald-800",
+                        }[availability];
+                        return (
+                          <span
+                            className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ${statusClassName}`}
+                          >
+                            {t(`doctors.table.status.${availability}`)}
+                          </span>
+                        );
+                      })()}
                     </td>
                     <td className="px-6 py-4 text-start font-semibold text-on-surface">
                       <span dir="auto">{doctor.Email || t("doctors.table.notProvided")}</span>

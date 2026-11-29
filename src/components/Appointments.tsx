@@ -312,6 +312,29 @@ export default function Appointments({ user, searchTerm }: AppointmentsProps) {
     );
   }, [doctorOptions, patientOptions, searchTerm, sortedAppointments]);
 
+  const hasNearbyDoctorAppointment = useMemo(() => {
+    if (!doctorId || !appointmentDate) return false;
+    const selectedDate = new Date(appointmentDate);
+    if (Number.isNaN(selectedDate.getTime())) return false;
+
+    return appointments.some((appointment) => {
+      if (
+        String(appointment.DoctorID) !== doctorId ||
+        appointment.Status.trim().toLowerCase() !== "scheduled"
+      ) {
+        return false;
+      }
+      const existingDate = new Date(appointment.AppointmentDate);
+      return (
+        !Number.isNaN(existingDate.getTime()) &&
+        selectedDate.getFullYear() === existingDate.getFullYear() &&
+        selectedDate.getMonth() === existingDate.getMonth() &&
+        selectedDate.getDate() === existingDate.getDate() &&
+        Math.abs(selectedDate.getTime() - existingDate.getTime()) < 30 * 60 * 1000
+      );
+    });
+  }, [appointmentDate, appointments, doctorId]);
+
   return (
     <div
       dir={i18n.language.startsWith("ar") ? "rtl" : "ltr"}
@@ -396,6 +419,14 @@ export default function Appointments({ user, searchTerm }: AppointmentsProps) {
                 onChange={(event) => setAppointmentDate(event.target.value)}
                 className="w-full rounded-lg border border-outline-variant bg-surface px-3.5 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary"
               />
+              {hasNearbyDoctorAppointment && (
+                <p
+                  role="status"
+                  className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800"
+                >
+                  {t("appointments.form.nearbyAppointmentWarning")}
+                </p>
+              )}
             </div>
             <div className="space-y-1">
               <label htmlFor="appointment-status" className="block text-xs font-semibold text-on-surface-variant">

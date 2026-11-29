@@ -14,7 +14,13 @@ import {
 
 import { useTranslation } from "react-i18next";
 import { apiClient } from "../api.js";
-import { getUnavailableDoctorIds } from "../doctorAvailability.js";
+import {
+  getDoctorAvailabilityStatus,
+  getDoctorPresenceMap,
+  getScheduledAppointmentsTodayCount,
+  type DoctorAppointmentStatus,
+  type DoctorAvailabilityStatus,
+} from "../doctorAvailability.js";
 
 // استيراد تيبات التحقق من البيانات الخاصة بالجلسة
 import { RoleID, UserSession } from "../types.js";
@@ -56,7 +62,6 @@ interface DoctorAvailabilityEntry {
   doctorId: number | string;
   fullName: string;
   specialization: string;
-  isAvailable: boolean;
 }
 
 interface DashboardMedicalRecord {
@@ -211,6 +216,11 @@ export default function Overview({ user, onNavigate }: OverviewProps) {
   const [doctorAvailabilityError, setDoctorAvailabilityError] = useState<
     string | null
   >(null);
+  const [availabilityAppointments, setAvailabilityAppointments] = useState<
+    DoctorAppointmentStatus[]
+  >([]);
+  const [doctorPresence, setDoctorPresence] = useState<Record<string, boolean>>({});
+  const [now, setNow] = useState(() => new Date());
   const canViewClinicalSummary =
     user.roleId === RoleID.Admin || user.roleId === RoleID.Doctor;
 
@@ -244,7 +254,6 @@ export default function Overview({ user, onNavigate }: OverviewProps) {
   useEffect(() => {
     if (!canViewClinicalSummary) {
       setSummaryLoading(false);
-      setDoctorAvailabilityLoading(false);
       return;
     }
 
@@ -252,8 +261,6 @@ export default function Overview({ user, onNavigate }: OverviewProps) {
     const fetchSummary = async () => {
       setSummaryLoading(true);
       setSummaryError(null);
-      setDoctorAvailabilityLoading(true);
-      setDoctorAvailabilityError(null);
       try {
         const [appointmentsResponse, recordsResponse, reportsResponse] =
           await Promise.all([
@@ -285,54 +292,6 @@ export default function Overview({ user, onNavigate }: OverviewProps) {
               Date.parse(second.AppointmentDate) - Date.parse(first.AppointmentDate),
           )
           .slice(0, 3);
-        const fetchDoctorAvailability = async () => {
-          try {
-            const [doctorsResponse, personalInfoResponse] = await Promise.all([
-              apiClient.get("/doctors"),
-              apiClient.get("/personal-info"),
-            ]);
-            const doctors = parseArray(doctorsResponse.data, isDashboardDoctor);
-            const personalInfo = parseArray(
-              personalInfoResponse.data,
-              isDashboardPersonalInfo,
-            );
-            if (!doctors || !personalInfo) {
-              throw new Error("The server returned an unexpected doctor directory format.");
-            }
-
-            const personalInfoByUserId = new Map(
-              personalInfo.map((entry) => [String(entry.UserID), entry]),
-            );
-            const unavailableDoctorIds =
-              getUnavailableDoctorIds(appointmentRecords);
-            const entries = doctors
-              .map((doctor) => ({
-                doctorId: doctor.DoctorID,
-                fullName:
-                  personalInfoByUserId
-                    .get(String(doctor.UserID))
-                    ?.FullName?.trim() ||
-                  doctor.DoctorName?.trim() ||
-                  "",
-                specialization:
-                  doctor.Specialization ?? doctor.Specialty ?? "",
-                isAvailable: !unavailableDoctorIds.has(String(doctor.DoctorID)),
-              }))
-              .sort(
-                (firstDoctor, secondDoctor) =>
-                  Number(firstDoctor.doctorId) - Number(secondDoctor.doctorId),
-              );
-            if (isMounted) setDoctorAvailability(entries);
-          } catch (error) {
-            console.error("Failed to retrieve doctor availability:", error);
-            if (isMounted) {
-              setDoctorAvailabilityError("overview.recent.doctorsLoadFailed");
-            }
-          } finally {
-            if (isMounted) setDoctorAvailabilityLoading(false);
-          }
-        };
-
         const medicalRecords = [...medicalRecordEntries]
           .sort(
             (first, second) => Number(second.RecordID) - Number(first.RecordID),
@@ -353,14 +312,11 @@ export default function Overview({ user, onNavigate }: OverviewProps) {
 
         if (isMounted) {
           setSummary({ appointments, medicalRecords, drugInteractions });
-          void fetchDoctorAvailability();
         }
       } catch (error) {
         console.error("Failed to retrieve dashboard summaries:", error);
         if (isMounted) {
           setSummaryError("overview.recent.loadFailed");
-          setDoctorAvailabilityError("overview.recent.doctorsLoadFailed");
-          setDoctorAvailabilityLoading(false);
         }
       } finally {
         if (isMounted) setSummaryLoading(false);
@@ -372,6 +328,93 @@ export default function Overview({ user, onNavigate }: OverviewProps) {
       isMounted = false;
     };
   }, [canViewClinicalSummary]);
+
+  useEffect(() => {
+    if (!canViewClinicalSummary) {
+      setDoctorAvailabilityLoading(false);
+      return;
+    }
+
+    let isMounted = true;
+
+    const fetchDoctorAvailability = async () => {
+      setDoctorAvailabilityLoading(true);
+      setDoctorAvailabilityError(null);
+      try {
+        const [doctorsResponse, personalInfoResponse, appointmentsResponse] =
+          await Promise.all([
+            apiClient.get("/doctors"),
+            apiClient.get("/personal-info"),
+            apiClient.get("/appointments"),
+          ]);
+        const doctors = parseArray(doctorsResponse.data, isDashboardDoctor);
+        const personalInfo = parseArray(
+          personalInfoResponse.data,
+          isDashboardPersonalInfo,
+        );
+        const appointments = parseArray(
+          appointmentsResponse.data,
+          isDashboardAppointment,
+        );
+        if (!doctors || !personalInfo || !appointments) {
+          throw new Error("The server returned an unexpected doctor availability format.");
+        }
+
+        const personalInfoByUserId = new Map(
+          personalInfo.map((entry) => [String(entry.UserID), entry]),
+        );
+        const entries = doctors
+          .map((doctor) => ({
+            doctorId: doctor.DoctorID,
+            fullName:
+              personalInfoByUserId
+                .get(String(doctor.UserID))
+                ?.FullName?.trim() ||
+              doctor.DoctorName?.trim() ||
+              "",
+            specialization: doctor.Specialization ?? doctor.Specialty ?? "",
+          }))
+          .sort(
+            (firstDoctor, secondDoctor) =>
+              Number(firstDoctor.doctorId) - Number(secondDoctor.doctorId),
+          );
+        if (isMounted) {
+          setDoctorAvailability(entries);
+          setAvailabilityAppointments(appointments);
+          setDoctorPresence(
+            getDoctorPresenceMap(entries.map((doctor) => doctor.doctorId)),
+          );
+        }
+      } catch (error) {
+        console.error("Failed to retrieve doctor availability:", error);
+        if (isMounted) {
+          setDoctorAvailabilityError("overview.recent.doctorsLoadFailed");
+        }
+      } finally {
+        if (isMounted) setDoctorAvailabilityLoading(false);
+      }
+    };
+
+    void fetchDoctorAvailability();
+    return () => {
+      isMounted = false;
+    };
+  }, [canViewClinicalSummary]);
+
+  useEffect(() => {
+    const updatePresence = () =>
+      setDoctorPresence(
+        getDoctorPresenceMap(doctorAvailability.map((doctor) => doctor.doctorId)),
+      );
+    const timer = window.setInterval(() => setNow(new Date()), 30_000);
+    window.addEventListener("storage", updatePresence);
+    window.addEventListener("doctor-presence-change", updatePresence);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("storage", updatePresence);
+      window.removeEventListener("doctor-presence-change", updatePresence);
+    };
+  }, [doctorAvailability]);
 
   /* 1. منطق تخصيص الترحيب بناءً على صلاحية المستخدم (Role ID) */
   const getPersonalGreeting = () => {
@@ -411,8 +454,15 @@ export default function Overview({ user, onNavigate }: OverviewProps) {
     }).format(parsedDate);
   };
 
+  const getDoctorStatus = (doctorId: number | string): DoctorAvailabilityStatus =>
+    getDoctorAvailabilityStatus(
+      doctorId,
+      availabilityAppointments,
+      doctorPresence[String(doctorId)] ?? true,
+      now,
+    );
   const availableDoctorCount = doctorAvailability.filter(
-    (doctor) => doctor.isAvailable,
+    (doctor) => getDoctorStatus(doctor.doctorId) === "available",
   ).length;
 
   return (
@@ -517,7 +567,11 @@ export default function Overview({ user, onNavigate }: OverviewProps) {
                 {t("overview.stats.doctorsTitle")}
               </p>
               <h4 className="text-4xl font-extrabold mt-3 text-on-surface">
-                {renderStatCount(stats.totalDoctors)}
+                {canViewClinicalSummary &&
+                !doctorAvailabilityLoading &&
+                !doctorAvailabilityError
+                  ? `${availableDoctorCount} / ${doctorAvailability.length}`
+                  : renderStatCount(stats.totalDoctors)}
               </h4>
               <p className="text-base text-slate-500 mt-3 leading-relaxed">
                 {canViewClinicalSummary
@@ -527,6 +581,7 @@ export default function Overview({ user, onNavigate }: OverviewProps) {
                       ? t("overview.stats.availabilityUnavailable")
                       : t("overview.stats.availableDoctors", {
                           count: availableDoctorCount,
+                          total: doctorAvailability.length,
                         })
                   : t("overview.stats.doctorsSubtitle")}
               </p>
@@ -653,7 +708,17 @@ export default function Overview({ user, onNavigate }: OverviewProps) {
                     </p>
                     {doctorAvailability.length ? (
                       <ul className="space-y-3">
-                        {doctorAvailability.slice(0, 4).map((doctor) => (
+                        {doctorAvailability.map((doctor) => {
+                          const status = getDoctorStatus(doctor.doctorId);
+                          const statusClassName: Record<
+                            DoctorAvailabilityStatus,
+                            string
+                          > = {
+                            "off-duty": "bg-slate-100 text-slate-700",
+                            "in-session": "bg-amber-50 text-amber-800",
+                            available: "bg-emerald-50 text-emerald-800",
+                          };
+                          return (
                           <li
                             key={String(doctor.doctorId)}
                             className="border-t border-outline-variant pt-3 first:border-0 first:pt-0"
@@ -669,24 +734,24 @@ export default function Overview({ user, onNavigate }: OverviewProps) {
                                 dir="auto"
                                 className="text-xs text-secondary"
                               >
-                                {doctor.specialization}
+                                {doctor.specialization} ·{" "}
+                                {t("overview.recent.doctorTodayAppointments", {
+                                  count: getScheduledAppointmentsTodayCount(
+                                    doctor.doctorId,
+                                    availabilityAppointments,
+                                    now,
+                                  ),
+                                })}
                               </span>
                               <span
-                                className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
-                                  doctor.isAvailable
-                                    ? "bg-emerald-50 text-emerald-800"
-                                    : "bg-amber-50 text-amber-800"
-                                }`}
+                                className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${statusClassName[status]}`}
                               >
-                                {t(
-                                  doctor.isAvailable
-                                    ? "overview.recent.available"
-                                    : "overview.recent.scheduled",
-                                )}
+                                {t(`overview.recent.doctorStatus.${status}`)}
                               </span>
                             </div>
                           </li>
-                        ))}
+                          );
+                        })}
                       </ul>
                     ) : (
                       <p className="text-sm text-secondary">

@@ -94,7 +94,7 @@
       "employeesSubtitle": "Total employees registered at the hospital",
       "doctorsTitle": "Total Doctors",
       "doctorsSubtitle": "Total doctors registered at the hospital",
-      "availableDoctors": "Available now: {{count}}",
+      "availableDoctors": "Available now: {{count}} of {{total}} doctors",
       "availabilityLoading": "Calculating doctor availability...",
       "availabilityUnavailable": "Doctor availability could not be calculated.",
       "loading": "Loading statistics"
@@ -108,8 +108,12 @@
       "warningCount": "{{count}} drug warning(s)",
       "doctorAvailability": "Doctor availability",
       "doctorCounts": "Available: {{available}} of {{total}} doctors",
-      "available": "Available",
-      "scheduled": "Has scheduled appointments",
+      "doctorTodayAppointments": "Scheduled appointments today: {{count}}",
+      "doctorStatus": {
+        "available": "Available now",
+        "in-session": "In a session now",
+        "off-duty": "Off duty"
+      },
       "noDoctors": "There are no doctors to display.",
       "doctorsLoadFailed": "Could not load doctor availability.",
       "empty": "There are no recent items to display.",
@@ -215,6 +219,7 @@
     "errors": {
       "schemaError": "The server returned unexpected doctor or appointment data.",
       "fetchFailed": "Could not load doctors or the appointments needed to determine availability.",
+      "presenceSaveFailed": "Could not save the doctor's presence on this device.",
       "requiredFields": "Please complete all required fields.",
       "usernameInvalid": "Username must be 3 to 50 English letters or digits.",
       "passwordTooShort": "Password must contain at least 8 characters.",
@@ -265,7 +270,16 @@
       "name": "Full name",
       "specialization": "Specialization",
       "clinicNumber": "Clinic number",
+      "presence": "Presence",
       "availability": "Availability",
+      "present": "At the hospital",
+      "offDuty": "Off duty",
+      "presenceToggle": "Change presence for doctor {{name}}",
+      "status": {
+        "available": "Available now",
+        "in-session": "In a session now",
+        "off-duty": "Off duty"
+      },
       "available": "Available",
       "scheduled": "Has scheduled appointments",
       "email": "Email",
@@ -371,6 +385,7 @@
       "loadingDoctors": "Loading doctors...",
       "noDoctorsAvailable": "No doctors available",
       "dateLabel": "Appointment Date and Time",
+      "nearbyAppointmentWarning": "This doctor has another scheduled appointment close to this time. You can continue booking.",
       "patientNameLabel": "Patient Full Name",
       "patientNamePlaceholder": "e.g. Jonathan Doe",
       "selectDoctorPlaceholder": "Select Assigned Physician",
