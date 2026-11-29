@@ -3,6 +3,7 @@ import { CheckCircle2, Pencil, Plus, ShieldAlert, Trash2, Users } from "lucide-r
 import { useTranslation } from "react-i18next";
 import { apiClient } from "../api.js";
 import { RoleID, type PatientRecord, type UserSession } from "../types.js";
+import { formatDisplayName } from "../i18n.js";
 import PatientModal from "./PatientModal.jsx";
 
 interface PatientsProps {
@@ -93,6 +94,13 @@ export default function Patients({ user, searchTerm }: PatientsProps) {
     void fetchPatients();
   }, []);
 
+  const getPatientName = (patient: PatientRecord) => {
+    const firstAndLastName = [patient.FirstName, patient.LastName]
+      .filter((name): name is string => typeof name === "string" && name.trim() !== "")
+      .join(" ");
+    return patient.PatientName?.trim() || firstAndLastName;
+  };
+
   const filteredPatients = useMemo(() => {
     const sortedPatients = [...patients].sort(
       (firstPatient, secondPatient) =>
@@ -101,17 +109,16 @@ export default function Patients({ user, searchTerm }: PatientsProps) {
     const query = typeof searchTerm === "string" ? searchTerm.trim().toLocaleLowerCase() : "";
     if (!query) return sortedPatients;
     return sortedPatients.filter((patient) =>
-      [patient.PatientID, patient.UserID, patient.BloodType, ...Object.values(patient)]
+      [
+        patient.PatientID,
+        patient.UserID,
+        patient.BloodType,
+        ...Object.values(patient),
+        formatDisplayName(getPatientName(patient), i18n.language),
+      ]
         .some((value) => String(value ?? "").toLocaleLowerCase().includes(query)),
     );
-  }, [patients, searchTerm]);
-
-  const getPatientName = (patient: PatientRecord) => {
-    const firstAndLastName = [patient.FirstName, patient.LastName]
-      .filter((name): name is string => typeof name === "string" && name.trim() !== "")
-      .join(" ");
-    return patient.PatientName?.trim() || firstAndLastName;
-  };
+  }, [i18n.language, patients, searchTerm]);
 
   const showNotification = (messageKey: string) => {
     setNotification(messageKey);
@@ -314,7 +321,7 @@ export default function Patients({ user, searchTerm }: PatientsProps) {
                         {getPatientName(patient) ? (
                           <span className="inline-flex flex-wrap items-baseline gap-1.5">
                             <span dir="auto" className="font-sans text-on-surface">
-                              {getPatientName(patient)}
+                              {formatDisplayName(getPatientName(patient), i18n.language)}
                             </span>
                             <span>#{index + 1}</span>
                           </span>

@@ -17,6 +17,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { UserSession, RoleID } from "../types.js";
 import { apiClient } from "../api.js";
+import { formatDisplayName } from "../i18n.js";
 
 // شروط البيانات المستقبلة (Props) للمكون
 interface LayoutProps {
@@ -66,6 +67,7 @@ const getSearchText = (value: unknown) =>
 const buildQuickSearchResults = (
   query: string,
   sources: QuickSearchSource[],
+  language: string,
 ): QuickSearchResult[] => {
   const normalizedQuery = query.trim().toLocaleLowerCase();
   const results: QuickSearchResult[] = [];
@@ -81,7 +83,10 @@ const buildQuickSearchResults = (
       const detailValues = source.searchFields
         .map((field) => getSearchText(record[field]).trim())
         .filter(Boolean);
-      const searchableText = [id, name, ...detailValues].join(" ").toLocaleLowerCase();
+      const formattedName = name ? formatDisplayName(name, language) : "";
+      const searchableText = [id, name, formattedName, ...detailValues]
+        .join(" ")
+        .toLocaleLowerCase();
       if (!searchableText.includes(normalizedQuery)) return;
 
       results.push({
@@ -196,7 +201,7 @@ export default function Layout({
           {
             data: recordsResponse.data,
             idField: "RecordID",
-            nameFields: ["PatientName", "Diagnosis"],
+            nameFields: ["PatientName"],
             searchFields: [
               "PatientID",
               "DoctorID",
@@ -223,7 +228,7 @@ export default function Layout({
             tab: "doctors",
           });
         }
-        setQuickSearchResults(buildQuickSearchResults(query, sources));
+        setQuickSearchResults(buildQuickSearchResults(query, sources, i18n.language));
       } catch (error) {
         console.error("Failed to retrieve global search results:", error);
         if (isActive) {
@@ -394,7 +399,7 @@ export default function Layout({
           <div className="flex items-center gap-3 p-2.5 rounded-xl">
             <img
               src={getAvatar()}
-              alt={user.fullName}
+              alt={formatDisplayName(user.fullName, i18n.language)}
               className="w-10 h-10 rounded-full object-cover border border-outline-variant/60 shadow-inner"
               onError={(e) => {
                 (e.target as HTMLImageElement).src =
@@ -404,7 +409,7 @@ export default function Layout({
 
             <div className="flex-1 min-w-0">
               <p dir="auto" className="text-xs font-bold text-on-surface truncate">
-                {user.fullName}
+                {formatDisplayName(user.fullName, i18n.language)}
               </p>
               <div className="flex items-center gap-1.5 mt-0.5 justify-start">
                 <span
@@ -483,7 +488,7 @@ export default function Layout({
                             className="w-full rounded-lg px-3 py-2 text-start transition-colors hover:bg-primary/5 focus:bg-primary/5 focus:outline-none"
                           >
                             <span dir="auto" className="block truncate text-sm font-semibold text-on-surface">
-                              {result.label}
+                              {formatDisplayName(result.label, i18n.language)}
                             </span>
                             <span className="block text-xs text-secondary">{result.detail}</span>
                           </button>
@@ -575,7 +580,7 @@ export default function Layout({
 
         {showQuickGuide && (
           <div
-            className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+            className="fixed inset-0 z-60 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
             onMouseDown={(event) => {
               if (event.target === event.currentTarget) setShowQuickGuide(false);
             }}

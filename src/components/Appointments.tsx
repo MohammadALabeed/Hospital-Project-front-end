@@ -7,6 +7,7 @@ import {
   parseDirectoryPeople,
   type DirectoryPerson,
 } from "../personDirectory.js";
+import { formatDisplayName } from "../i18n.js";
 import SearchablePersonSelect from "./SearchablePersonSelect.jsx";
 import { RoleID, type UserSession } from "../types.js";
 
@@ -308,9 +309,17 @@ export default function Appointments({ user, searchTerm }: AppointmentsProps) {
         appointment.Status,
         getPersonLabel(appointment.PatientName, appointment.PatientID, patientOptions),
         getPersonLabel(appointment.DoctorName, appointment.DoctorID, doctorOptions),
+        formatDisplayName(
+          getPersonLabel(appointment.PatientName, appointment.PatientID, patientOptions),
+          i18n.language,
+        ),
+        formatDisplayName(
+          getPersonLabel(appointment.DoctorName, appointment.DoctorID, doctorOptions),
+          i18n.language,
+        ),
       ].some((value) => String(value ?? "").toLocaleLowerCase().includes(query)),
     );
-  }, [doctorOptions, patientOptions, searchTerm, sortedAppointments]);
+  }, [doctorOptions, i18n.language, patientOptions, searchTerm, sortedAppointments]);
 
   const hasNearbyDoctorAppointment = useMemo(() => {
     if (!doctorId || !appointmentDate) return false;
@@ -528,19 +537,25 @@ export default function Appointments({ user, searchTerm }: AppointmentsProps) {
                         </td>
                         <td className="px-5 py-4 text-start font-semibold text-on-surface">
                           <span dir="auto">
-                            {getPersonLabel(
-                              appointment.PatientName,
-                              appointment.PatientID,
-                              patientOptions,
+                            {formatDisplayName(
+                              getPersonLabel(
+                                appointment.PatientName,
+                                appointment.PatientID,
+                                patientOptions,
+                              ),
+                              i18n.language,
                             )}
                           </span>
                         </td>
                         <td className="px-5 py-4 text-start font-semibold text-on-surface">
                           <span dir="auto">
-                            {getPersonLabel(
-                              appointment.DoctorName,
-                              appointment.DoctorID,
-                              doctorOptions,
+                            {formatDisplayName(
+                              getPersonLabel(
+                                appointment.DoctorName,
+                                appointment.DoctorID,
+                                doctorOptions,
+                              ),
+                              i18n.language,
                             )}
                           </span>
                         </td>

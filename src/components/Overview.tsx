@@ -21,6 +21,7 @@ import {
   type DoctorAppointmentStatus,
   type DoctorAvailabilityStatus,
 } from "../doctorAvailability.js";
+import { formatDisplayName, useAutoLocalizedText } from "../i18n.js";
 
 // استيراد تيبات التحقق من البيانات الخاصة بالجلسة
 import { RoleID, UserSession } from "../types.js";
@@ -79,6 +80,20 @@ interface DashboardAIReport {
 interface DrugInteractionCase {
   recordId: number | string;
   warningCount: number;
+}
+
+interface AutoLocalizedValueProps {
+  text: string;
+  className?: string;
+}
+
+function AutoLocalizedValue({ text, className = "" }: AutoLocalizedValueProps) {
+  const localizedText = useAutoLocalizedText(text);
+  return (
+    <span dir="auto" className={`block ${className}`}>
+      {localizedText}
+    </span>
+  );
 }
 
 interface DashboardSummary {
@@ -479,7 +494,9 @@ export default function Overview({ user, onNavigate }: OverviewProps) {
             {t("overview.badge")}
           </span>
           <h2 dir="auto" className="text-3xl font-bold tracking-tight text-white">
-            {t("overview.welcome", { name: user.fullName })}
+            {t("overview.welcome", {
+              name: formatDisplayName(user.fullName, i18n.language),
+            })}
           </h2>
           <p className="text-sm text-sky-100/80 leading-relaxed">
             {getPersonalGreeting()} —{" "}
@@ -612,7 +629,10 @@ export default function Overview({ user, onNavigate }: OverviewProps) {
                     {summary.appointments.map((appointment) => (
                       <li key={String(appointment.AppointmentID)} className="border-t border-outline-variant pt-3 first:border-0 first:pt-0">
                         <p dir="auto" className="font-semibold text-on-surface">
-                          {appointment.PatientName || `#${appointment.AppointmentID}`}
+                          {formatDisplayName(
+                            appointment.PatientName || `#${appointment.AppointmentID}`,
+                            i18n.language,
+                          )}
                         </p>
                         <p className="mt-1 text-xs text-secondary">
                           {formatAppointmentDate(appointment.AppointmentDate)} ·{" "}
@@ -643,11 +663,15 @@ export default function Overview({ user, onNavigate }: OverviewProps) {
                     {summary.medicalRecords.map((record) => (
                       <li key={String(record.RecordID)} className="border-t border-outline-variant pt-3 first:border-0 first:pt-0">
                         <p dir="auto" className="font-semibold text-on-surface">
-                          {record.PatientName || `#${record.RecordID}`}
+                          {formatDisplayName(
+                            record.PatientName || `#${record.RecordID}`,
+                            i18n.language,
+                          )}
                         </p>
-                        <p dir="auto" className="mt-1 truncate text-xs text-secondary">
-                          {record.Diagnosis}
-                        </p>
+                        <AutoLocalizedValue
+                          text={record.Diagnosis}
+                          className="mt-1 truncate text-xs text-secondary"
+                        />
                       </li>
                     ))}
                   </ul>
@@ -727,7 +751,10 @@ export default function Overview({ user, onNavigate }: OverviewProps) {
                               dir="auto"
                               className="font-semibold text-on-surface"
                             >
-                              {doctor.fullName || `#${doctor.doctorId}`}
+                              {formatDisplayName(
+                                doctor.fullName || `#${doctor.doctorId}`,
+                                i18n.language,
+                              )}
                             </p>
                             <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
                               <span

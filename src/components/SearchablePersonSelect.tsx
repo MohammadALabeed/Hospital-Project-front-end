@@ -1,5 +1,7 @@
 import React, { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { DirectoryPerson } from "../personDirectory.js";
+import { formatDisplayName } from "../i18n.js";
 
 interface SearchablePersonSelectProps {
   id: string;
@@ -11,8 +13,10 @@ interface SearchablePersonSelectProps {
   onChange: (personId: string) => void;
 }
 
-const getPersonDisplayName = (person: DirectoryPerson) =>
-  person.name ? `${person.name} (#${person.id})` : `#${person.id}`;
+const getPersonDisplayName = (person: DirectoryPerson, language: string) =>
+  person.name
+    ? `${formatDisplayName(person.name, language)} (#${person.id})`
+    : `#${person.id}`;
 
 export default function SearchablePersonSelect({
   id,
@@ -23,6 +27,7 @@ export default function SearchablePersonSelect({
   disabled = false,
   onChange,
 }: SearchablePersonSelectProps) {
+  const { i18n } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
 
@@ -39,14 +44,17 @@ export default function SearchablePersonSelect({
     return sortedPeople.filter(
       (person) =>
         person.name.toLocaleLowerCase().includes(normalizedQuery) ||
+        formatDisplayName(person.name, i18n.language)
+          .toLocaleLowerCase()
+          .includes(normalizedQuery) ||
         person.id.toLocaleLowerCase().includes(normalizedQuery),
     );
-  }, [query, sortedPeople]);
+  }, [i18n.language, query, sortedPeople]);
   const selectedPerson = sortedPeople.find((person) => person.id === value);
   const inputValue = isOpen
     ? query
     : selectedPerson
-      ? getPersonDisplayName(selectedPerson)
+      ? getPersonDisplayName(selectedPerson, i18n.language)
       : "";
 
   const selectPerson = (person: DirectoryPerson) => {
@@ -107,7 +115,7 @@ export default function SearchablePersonSelect({
                   onClick={() => selectPerson(person)}
                   className="w-full px-3.5 py-2 text-start text-sm text-on-surface transition-colors hover:bg-primary/5 focus:bg-primary/5 focus:outline-none"
                 >
-                  {getPersonDisplayName(person)}
+                  {getPersonDisplayName(person, i18n.language)}
                 </button>
               </li>
             ))

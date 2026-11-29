@@ -8,6 +8,7 @@ import {
   saveDoctorPresence,
   type DoctorAppointmentStatus,
 } from "../doctorAvailability.js";
+import { formatDisplayName } from "../i18n.js";
 import { RoleID, type UserSession } from "../types.js";
 import DoctorModal from "./DoctorModal.jsx";
 
@@ -193,15 +194,19 @@ export default function Doctors({ user, searchTerm }: DoctorsProps) {
           doctor.Email,
           doctor.Address,
           doctor.ClinicNumber,
+          formatDisplayName(doctor.FullName, i18n.language),
         ].some((value) => String(value ?? "").toLocaleLowerCase().includes(globalQuery));
       const localMatch =
         !localQuery ||
-        [doctor.FullName, doctor.Specialization, doctor.ClinicNumber].some((value) =>
-          String(value ?? "").toLocaleLowerCase().includes(localQuery),
-        );
+        [
+          doctor.FullName,
+          formatDisplayName(doctor.FullName, i18n.language),
+          doctor.Specialization,
+          doctor.ClinicNumber,
+        ].some((value) => String(value ?? "").toLocaleLowerCase().includes(localQuery));
       return globalMatch && localMatch;
     });
-  }, [filterTerm, searchTerm, sortedDoctors]);
+  }, [filterTerm, i18n.language, searchTerm, sortedDoctors]);
   const activeSearchTerm = [searchTerm.trim(), filterTerm.trim()]
     .filter(Boolean)
     .join(" ");
@@ -337,7 +342,12 @@ export default function Doctors({ user, searchTerm }: DoctorsProps) {
                 {filteredDoctors.map((doctor) => (
                   <tr key={String(doctor.DoctorID)} className="transition-colors hover:bg-primary/5">
                     <td className="px-6 py-4 text-start font-semibold text-on-surface">
-                      <span dir="auto">{doctor.FullName || `#${doctor.DoctorID}`}</span>
+                      <span dir="auto">
+                        {formatDisplayName(
+                          doctor.FullName || `#${doctor.DoctorID}`,
+                          i18n.language,
+                        )}
+                      </span>
                     </td>
                     <td className="px-6 py-4 text-start font-semibold text-on-surface">
                       <span dir="auto">{doctor.Specialization}</span>
@@ -353,7 +363,10 @@ export default function Doctors({ user, searchTerm }: DoctorsProps) {
                         role="switch"
                         aria-checked={doctorPresence[String(doctor.DoctorID)] ?? true}
                         aria-label={t("doctors.table.presenceToggle", {
-                          name: doctor.FullName || `#${doctor.DoctorID}`,
+                          name: formatDisplayName(
+                            doctor.FullName || `#${doctor.DoctorID}`,
+                            i18n.language,
+                          ),
                         })}
                         onClick={() =>
                           handlePresenceChange(
@@ -371,7 +384,7 @@ export default function Doctors({ user, searchTerm }: DoctorsProps) {
                           }`}
                         >
                           <span
-                            className={`absolute top-1 start-1 h-4 w-4 rounded-full bg-white transition-transform ${
+                            className={`absolute top-1 inset-s-1 h-4 w-4 rounded-full bg-white transition-transform ${
                               (doctorPresence[String(doctor.DoctorID)] ?? true)
                                 ? i18n.language.startsWith("ar")
                                   ? "-translate-x-6"

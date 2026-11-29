@@ -21,6 +21,7 @@ import {
   parseDirectoryPeople,
   type DirectoryPerson,
 } from "../personDirectory.js";
+import { formatDisplayName, useAutoLocalizedText } from "../i18n.js";
 import SearchablePersonSelect from "./SearchablePersonSelect.jsx";
 
 interface MedicalRecord {
@@ -347,6 +348,20 @@ const getAgreementScorePercent = (score: number) =>
 const getAgreementPercentage = (score: number) =>
   Math.round(getAgreementScorePercent(score));
 
+interface AutoLocalizedValueProps {
+  text: string;
+  className?: string;
+}
+
+function AutoLocalizedValue({ text, className = "" }: AutoLocalizedValueProps) {
+  const localizedText = useAutoLocalizedText(text);
+  return (
+    <span dir="auto" className={`block ${className}`}>
+      {localizedText}
+    </span>
+  );
+}
+
 export default function MedicalRecords({ user, searchTerm }: MedicalRecordsProps) {
   const { t, i18n } = useTranslation();
   const canManagePrescriptions =
@@ -414,9 +429,17 @@ export default function MedicalRecords({ user, searchTerm }: MedicalRecordsProps
         record.TreatmentPlan,
         getPersonLabel(record.PatientName, record.PatientID, patientOptions),
         getPersonLabel(record.DoctorName, record.DoctorID, doctorOptions),
+        formatDisplayName(
+          getPersonLabel(record.PatientName, record.PatientID, patientOptions),
+          i18n.language,
+        ),
+        formatDisplayName(
+          getPersonLabel(record.DoctorName, record.DoctorID, doctorOptions),
+          i18n.language,
+        ),
       ].some((value) => String(value ?? "").toLocaleLowerCase().includes(query)),
     );
-  }, [doctorOptions, patientOptions, searchTerm, sortedRecords]);
+  }, [doctorOptions, i18n.language, patientOptions, searchTerm, sortedRecords]);
 
   const fetchRecords = async () => {
     setLoading(true);
@@ -525,9 +548,18 @@ export default function MedicalRecords({ user, searchTerm }: MedicalRecordsProps
     setConsultingRecordId(recordKey);
     setBoardErrors((previousErrors) => ({ ...previousErrors, [recordKey]: "" }));
     try {
-      const response = await apiClient.post(`/ai-reports/consult/${record.RecordID}`, {
-        lang: i18n.language,
-      });
+      const responseLanguage = i18n.language.startsWith("ar") ? "ar" : "en";
+      const languageInstruction =
+        responseLanguage === "en"
+          ? "Write the complete clinical analysis, recommendations, proposed prescriptions, warnings, and summary entirely in English."
+          : "اكتب التحليل السريري والتوصيات والوصفات المقترحة والتحذيرات والملخص بالكامل باللغة العربية الفصحى الطبية.";
+      const response = await apiClient.post(
+        `/ai-reports/consult/${record.RecordID}`,
+        {
+          lang: i18n.language,
+          languageInstruction,
+        },
+      );
       const responseData = asObject(getResponseData(response));
       const report = asObject(responseData?.report);
       const reportDetails = report?.ReportText ?? responseData?.report;
@@ -764,7 +796,9 @@ export default function MedicalRecords({ user, searchTerm }: MedicalRecordsProps
     items.length > 0 ? (
       <ul className="mt-2 list-disc space-y-1 ps-5 text-sm text-on-surface-variant">
         {items.map((item, index) => (
-          <li dir="auto" key={`${item}-${index}`}>{item}</li>
+          <li key={`${item}-${index}`}>
+            <AutoLocalizedValue text={item} />
+          </li>
         ))}
       </ul>
     ) : (
@@ -977,17 +1011,33 @@ export default function MedicalRecords({ user, searchTerm }: MedicalRecordsProps
                           </td>
                           <td className="px-5 py-4 font-semibold text-on-surface text-start">
                             <span dir="auto">
-                              {getPersonLabel(record.PatientName, record.PatientID, patientOptions)}
+                              {formatDisplayName(
+                                getPersonLabel(
+                                  record.PatientName,
+                                  record.PatientID,
+                                  patientOptions,
+                                ),
+                                i18n.language,
+                              )}
                             </span>
                           </td>
                           <td className="px-5 py-4 font-semibold text-on-surface text-start">
                             <span dir="auto">
-                              {getPersonLabel(record.DoctorName, record.DoctorID, doctorOptions)}
+                              {formatDisplayName(
+                                getPersonLabel(
+                                  record.DoctorName,
+                                  record.DoctorID,
+                                  doctorOptions,
+                                ),
+                                i18n.language,
+                              )}
                             </span>
                           </td>
-                          <td dir="auto" className="px-5 py-4 font-semibold text-on-surface max-w-xs leading-relaxed text-start">{record.Diagnosis}</td>
+                          <td className="px-5 py-4 font-semibold text-on-surface max-w-xs leading-relaxed text-start">
+                            <AutoLocalizedValue text={record.Diagnosis} />
+                          </td>
                           <td className="px-5 py-4 text-xs text-on-surface-variant max-w-xs leading-relaxed text-start whitespace-pre-line">
-                            <p dir="auto">{record.TreatmentPlan}</p>
+                            <AutoLocalizedValue text={record.TreatmentPlan} />
                           </td>
                           <td className="px-5 py-4 text-start min-w-48">
                             <div className="flex flex-wrap gap-2">
@@ -1086,18 +1136,19 @@ export default function MedicalRecords({ user, searchTerm }: MedicalRecordsProps
                                         key={String(prescription.PrescriptionID)}
                                         className="rounded-lg border border-outline-variant bg-white p-3"
                                       >
-                                        <p dir="auto" className="font-bold text-on-surface">
-                                          {prescription.Medication}
-                                        </p>
-                                        <p dir="auto" className="mt-1 text-sm text-secondary">
-                                          {t("medicalRecords.prescriptions.dosage")}:{" "}
-                                          {prescription.Dosage}
-                                        </p>
+                                        <AutoLocalizedValue
+                                          text={prescription.Medication}
+                                          className="font-bold text-on-surface"
+                                        />
+                                        <div className="mt-1 text-sm text-secondary">
+                                          <span>{t("medicalRecords.prescriptions.dosage")}: </span>
+                                          <AutoLocalizedValue text={prescription.Dosage} />
+                                        </div>
                                         {prescription.Notes?.trim() && (
-                                          <p dir="auto" className="mt-1 text-sm text-secondary">
-                                            {t("medicalRecords.prescriptions.notes")}:{" "}
-                                            {prescription.Notes}
-                                          </p>
+                                          <div className="mt-1 text-sm text-secondary">
+                                            <span>{t("medicalRecords.prescriptions.notes")}: </span>
+                                            <AutoLocalizedValue text={prescription.Notes} />
+                                          </div>
                                         )}
                                       </li>
                                     ))}
@@ -1264,9 +1315,10 @@ export default function MedicalRecords({ user, searchTerm }: MedicalRecordsProps
                                   </p>
                                 )}
                                 {report.plainText ? (
-                                  <p dir="auto" className="whitespace-pre-line rounded-xl border border-outline-variant bg-white p-4 text-sm text-on-surface">
-                                    {report.plainText}
-                                  </p>
+                                  <AutoLocalizedValue
+                                    text={report.plainText}
+                                    className="rounded-xl border border-outline-variant bg-white p-4 text-sm text-on-surface"
+                                  />
                                 ) : (
                                   <>
                                 <div className="grid gap-4 xl:grid-cols-3">
@@ -1277,7 +1329,10 @@ export default function MedicalRecords({ user, searchTerm }: MedicalRecordsProps
                                     </div>
                                     <p dir="auto" className="mt-3 font-semibold text-on-surface">{report.deliberation.agent1_diagnostician.name}</p>
                                     <p dir="auto" className="text-xs text-secondary">{report.deliberation.agent1_diagnostician.role}</p>
-                                    <p dir="auto" className="mt-3 whitespace-pre-line text-sm text-on-surface-variant">{report.deliberation.agent1_diagnostician.analysis}</p>
+                                    <AutoLocalizedValue
+                                      text={report.deliberation.agent1_diagnostician.analysis}
+                                      className="mt-3 text-sm text-on-surface-variant"
+                                    />
                                     <h6 className="mt-4 text-xs font-bold text-on-surface">{t("medicalRecords.board.differentials")}</h6>
                                     {renderList(report.deliberation.agent1_diagnostician.differentials)}
                                   </article>
@@ -1289,7 +1344,10 @@ export default function MedicalRecords({ user, searchTerm }: MedicalRecordsProps
                                     </div>
                                     <p dir="auto" className="mt-3 font-semibold text-on-surface">{report.deliberation.agent2_pharmacologist.name}</p>
                                     <p dir="auto" className="text-xs text-secondary">{report.deliberation.agent2_pharmacologist.role}</p>
-                                    <p dir="auto" className="mt-3 whitespace-pre-line text-sm text-on-surface-variant">{report.deliberation.agent2_pharmacologist.analysis}</p>
+                                    <AutoLocalizedValue
+                                      text={report.deliberation.agent2_pharmacologist.analysis}
+                                      className="mt-3 text-sm text-on-surface-variant"
+                                    />
                                     {report.deliberation.agent2_pharmacologist.drugWarnings.length > 0 ? (
                                       <div className="mt-4 rounded-xl border border-rose-300 bg-rose-50 p-3 text-rose-800">
                                         <h6 className="flex items-center gap-2 text-xs font-bold">
@@ -1299,7 +1357,9 @@ export default function MedicalRecords({ user, searchTerm }: MedicalRecordsProps
                                         <ul className="mt-2 list-disc space-y-1 ps-5 text-sm">
                                           {report.deliberation.agent2_pharmacologist.drugWarnings.map(
                                             (warning, index) => (
-                                              <li dir="auto" key={`${warning}-${index}`}>{warning}</li>
+                                              <li key={`${warning}-${index}`}>
+                                                <AutoLocalizedValue text={warning} />
+                                              </li>
                                             ),
                                           )}
                                         </ul>
@@ -1323,7 +1383,10 @@ export default function MedicalRecords({ user, searchTerm }: MedicalRecordsProps
                                     </div>
                                     <p dir="auto" className="mt-3 font-semibold text-on-surface">{report.deliberation.agent3_consensus.name}</p>
                                     <p dir="auto" className="text-xs text-secondary">{report.deliberation.agent3_consensus.role}</p>
-                                    <p dir="auto" className="mt-3 whitespace-pre-line text-sm text-on-surface-variant">{report.deliberation.agent3_consensus.synthesis}</p>
+                                    <AutoLocalizedValue
+                                      text={report.deliberation.agent3_consensus.synthesis}
+                                      className="mt-3 text-sm text-on-surface-variant"
+                                    />
                                     <p
                                       dir="auto"
                                       className={`mt-4 inline-flex rounded-full border px-3 py-1 text-sm font-bold ${
@@ -1348,9 +1411,10 @@ export default function MedicalRecords({ user, searchTerm }: MedicalRecordsProps
                                   <p className="mt-3 text-xs font-bold text-emerald-900">
                                     {t("medicalRecords.board.finalRecommendation")}
                                   </p>
-                                  <p dir="auto" className="mt-2 whitespace-pre-line text-sm text-emerald-950">
-                                    {report.consensusSummary.finalRecommendation}
-                                  </p>
+                                  <AutoLocalizedValue
+                                    text={report.consensusSummary.finalRecommendation}
+                                    className="mt-2 text-sm text-emerald-950"
+                                  />
                                   <h6 className="mt-4 text-xs font-bold text-emerald-900">{t("medicalRecords.board.suggestedLabTests")}</h6>
                                   {renderList(report.consensusSummary.suggestedLabTests)}
                                   <button
