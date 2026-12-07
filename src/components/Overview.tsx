@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Users,
   Activity,
@@ -21,7 +21,10 @@ import {
   type DoctorAppointmentStatus,
   type DoctorAvailabilityStatus,
 } from "../doctorAvailability.js";
-import { formatDisplayName, useAutoLocalizedText } from "../i18n.js";
+import { formatDisplayName } from "../i18n.js";
+import AutoLocalizedValue from "./AutoLocalizedValue.jsx";
+import { formatDateTime } from "../dateTime.js";
+import FeedbackState from "./FeedbackState.jsx";
 
 // استيراد تيبات التحقق من البيانات الخاصة بالجلسة
 import { RoleID, UserSession } from "../types.js";
@@ -80,25 +83,6 @@ interface DashboardAIReport {
 interface DrugInteractionCase {
   recordId: number | string;
   warningCount: number;
-}
-
-interface AutoLocalizedValueProps {
-  text: string;
-  className?: string;
-  inline?: boolean;
-}
-
-function AutoLocalizedValue({
-  text,
-  className = "",
-  inline = false,
-}: AutoLocalizedValueProps) {
-  const localizedText = useAutoLocalizedText(text);
-  return (
-    <span dir="auto" className={`${inline ? "inline" : "block"} ${className}`}>
-      {localizedText}
-    </span>
-  );
 }
 
 interface DashboardSummary {
@@ -466,12 +450,9 @@ export default function Overview({ user, onNavigate }: OverviewProps) {
     );
 
   const formatAppointmentDate = (date: string) => {
-    const parsedDate = new Date(date);
-    if (Number.isNaN(parsedDate.getTime())) return t("overview.recent.invalidDate");
-    return new Intl.DateTimeFormat(i18n.language, {
-      dateStyle: "medium",
-      timeStyle: "short",
-    }).format(parsedDate);
+    return (
+      formatDateTime(date, i18n.language) ?? t("overview.recent.invalidDate")
+    );
   };
 
   const getDoctorStatus = (doctorId: number | string): DoctorAvailabilityStatus =>
@@ -489,16 +470,16 @@ export default function Overview({ user, onNavigate }: OverviewProps) {
     // تحديد اتجاه اللوحة (RTL للعربي و LTR للإنجليزي) مع تأثير حركي عند الدخول
     <div
       dir={isRtl ? "rtl" : "ltr"}
-      className="space-y-8 animate-in fade-in duration-300"
+      className="ui-page animate-in fade-in duration-300"
     >
       {/* 2. قسم البانر الرئيسي: الترحيب بالمستخدم وأزرار التنقل السريع */}
       
-      <div className="bg-linear-to-r from-primary to-primary-container text-white p-8 rounded-2xl shadow-xl relative overflow-hidden flex justify-between items-center">
+      <div className="relative flex flex-col justify-between gap-5 overflow-hidden rounded-2xl bg-linear-to-r from-primary to-primary-container p-5 text-white shadow-sm sm:flex-row sm:items-center sm:p-8">
         <div className="relative z-10 max-w-xl space-y-3">
           <span className="text-[10px] bg-white/20 text-white border border-white/30 px-3 py-1 rounded-full font-bold uppercase tracking-wider">
             {t("overview.badge")}
           </span>
-          <h2 dir="auto" className="text-3xl font-bold tracking-tight text-white">
+          <h2 dir="auto" className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
             {t("overview.welcome", {
               name: formatDisplayName(user.fullName, i18n.language),
             })}
@@ -544,58 +525,58 @@ export default function Overview({ user, onNavigate }: OverviewProps) {
       </div>
 
       {/* 3. قسم بطاقات الإحصائيات  */}
-      <div className="space-y-8">
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
-          <div className="bg-white p-8 rounded-4xl border border-outline-variant shadow-lg flex items-start gap-5">
-            <div className="p-4.5 bg-sky-50 text-sky-600 rounded-3xl shrink-0">
+      <div className="space-y-6">
+        <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-3">
+          <div className="ui-card flex items-start gap-4 p-5 sm:gap-5 sm:p-6">
+            <div className="shrink-0 rounded-2xl bg-sky-50 p-3 text-sky-700 sm:p-4">
               <Users className="w-8 h-8" />
             </div>
             <div>
-              <p className="text-slate-400 text-[12px] font-semibold uppercase tracking-[0.24em] leading-none">
+              <p className="text-xs font-semibold uppercase tracking-wider text-secondary">
                 {t("overview.stats.patientsTitle")}
               </p>
-              <h4 className="text-4xl font-extrabold mt-3 text-on-surface">
+              <h4 className="mt-3 text-3xl font-extrabold text-on-surface sm:text-4xl">
                 {renderStatCount(stats.totalPatients)}
               </h4>
-              <p className="text-base text-slate-500 mt-3 leading-relaxed">
+              <p className="mt-2 text-sm leading-relaxed text-secondary">
                 {t("overview.stats.patientsSubtitle")}
               </p>
             </div>
           </div>
 
-          <div className="bg-white p-8 rounded-4xl border border-outline-variant shadow-lg flex items-start gap-5">
-            <div className="p-4.5 bg-amber-50 text-amber-600 rounded-3xl shrink-0">
+          <div className="ui-card flex items-start gap-4 p-5 sm:gap-5 sm:p-6">
+            <div className="shrink-0 rounded-2xl bg-amber-50 p-3 text-amber-700 sm:p-4">
               <Activity className="w-8 h-8" />
             </div>
             <div>
-              <p className="text-slate-400 text-[12px] font-semibold uppercase tracking-[0.24em] leading-none">
+              <p className="text-xs font-semibold uppercase tracking-wider text-secondary">
                 {t("overview.stats.employeesTitle")}
               </p>
-              <h4 className="text-4xl font-extrabold mt-3 text-on-surface">
+              <h4 className="mt-3 text-3xl font-extrabold text-on-surface sm:text-4xl">
                 {renderStatCount(stats.totalEmployees)}
               </h4>
-              <p className="text-base text-slate-500 mt-3 leading-relaxed">
+              <p className="mt-2 text-sm leading-relaxed text-secondary">
                 {t("overview.stats.employeesSubtitle")}
               </p>
             </div>
           </div>
 
-          <div className="bg-white p-8 rounded-4xl border border-outline-variant shadow-lg flex items-start gap-5">
-            <div className="p-4.5 bg-emerald-50 text-emerald-600 rounded-3xl shrink-0">
+          <div className="ui-card flex items-start gap-4 p-5 sm:gap-5 sm:p-6">
+            <div className="shrink-0 rounded-2xl bg-emerald-50 p-3 text-emerald-700 sm:p-4">
               <HeartPulse className="w-8 h-8" />
             </div>
             <div>
-              <p className="text-slate-400 text-[12px] font-semibold uppercase tracking-[0.24em] leading-none">
+              <p className="text-xs font-semibold uppercase tracking-wider text-secondary">
                 {t("overview.stats.doctorsTitle")}
               </p>
-              <h4 className="text-4xl font-extrabold mt-3 text-on-surface">
+              <h4 className="mt-3 text-3xl font-extrabold text-on-surface sm:text-4xl">
                 {canViewClinicalSummary &&
                 !doctorAvailabilityLoading &&
                 !doctorAvailabilityError
                   ? `${availableDoctorCount} / ${doctorAvailability.length}`
                   : renderStatCount(stats.totalDoctors)}
               </h4>
-              <p className="text-base text-slate-500 mt-3 leading-relaxed">
+              <p className="mt-2 text-sm leading-relaxed text-secondary">
                 {canViewClinicalSummary
                   ? doctorAvailabilityLoading
                     ? t("overview.stats.availabilityLoading")
@@ -612,23 +593,25 @@ export default function Overview({ user, onNavigate }: OverviewProps) {
         </div>
 
         {canViewClinicalSummary && (
-          <section className="space-y-5">
+          <section className="space-y-4 sm:space-y-5">
             <h3 className="text-xl font-bold text-primary">
               {t("overview.recent.title")}
             </h3>
             {summaryError && (
-              <p role="alert" className="rounded-xl border border-rose-500/20 bg-rose-50 p-4 text-sm font-semibold text-rose-800">
+              <p role="alert" className="ui-notice ui-notice--error">
                 {t(summaryError)}
               </p>
             )}
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
-              <article className="rounded-2xl border border-outline-variant bg-white p-6 shadow-sm">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+              <article className="ui-card p-4 sm:p-5">
                 <h4 className="mb-4 flex items-center gap-2 font-bold text-on-surface">
                   <CalendarDays className="h-5 w-5 text-primary" />
                   {t("overview.recent.appointments")}
                 </h4>
                 {summaryLoading ? (
-                  <Loader2 className="h-5 w-5 animate-spin text-primary" aria-label={t("overview.stats.loading")} />
+                  <FeedbackState variant="loading" compact>
+                    {t("overview.stats.loading")}
+                  </FeedbackState>
                 ) : summary.appointments.length ? (
                   <ul className="space-y-3">
                     {summary.appointments.map((appointment) => (
@@ -652,17 +635,21 @@ export default function Overview({ user, onNavigate }: OverviewProps) {
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-sm text-secondary">{t("overview.recent.empty")}</p>
+                  <FeedbackState variant="empty" compact>
+                    {t("overview.recent.empty")}
+                  </FeedbackState>
                 )}
               </article>
 
-              <article className="rounded-2xl border border-outline-variant bg-white p-6 shadow-sm">
+              <article className="ui-card p-4 sm:p-5">
                 <h4 className="mb-4 flex items-center gap-2 font-bold text-on-surface">
                   <FileText className="h-5 w-5 text-primary" />
                   {t("overview.recent.medicalRecords")}
                 </h4>
                 {summaryLoading ? (
-                  <Loader2 className="h-5 w-5 animate-spin text-primary" aria-label={t("overview.stats.loading")} />
+                  <FeedbackState variant="loading" compact>
+                    {t("overview.stats.loading")}
+                  </FeedbackState>
                 ) : summary.medicalRecords.length ? (
                   <ul className="space-y-3">
                     {summary.medicalRecords.map((record) => (
@@ -681,11 +668,13 @@ export default function Overview({ user, onNavigate }: OverviewProps) {
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-sm text-secondary">{t("overview.recent.empty")}</p>
+                  <FeedbackState variant="empty" compact>
+                    {t("overview.recent.empty")}
+                  </FeedbackState>
                 )}
               </article>
 
-              <article className="rounded-2xl border border-outline-variant bg-white p-6 shadow-sm">
+              <article className="ui-card p-4 sm:p-5">
                 <h4 className="mb-2 flex items-center gap-2 font-bold text-on-surface">
                   <AlertTriangle className="h-5 w-5 text-amber-600" />
                   {t("overview.recent.drugInteractions")}
@@ -694,7 +683,9 @@ export default function Overview({ user, onNavigate }: OverviewProps) {
                   {summaryLoading ? "—" : summary.drugInteractions.length}
                 </p>
                 {summaryLoading ? (
-                  <Loader2 className="h-5 w-5 animate-spin text-primary" aria-label={t("overview.stats.loading")} />
+                  <FeedbackState variant="loading" compact>
+                    {t("overview.stats.loading")}
+                  </FeedbackState>
                 ) : summary.drugInteractions.length ? (
                   <ul className="space-y-3">
                     {summary.drugInteractions.slice(0, 3).map((interaction) => (
@@ -709,11 +700,13 @@ export default function Overview({ user, onNavigate }: OverviewProps) {
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-sm text-secondary">{t("overview.recent.noInteractions")}</p>
+                  <FeedbackState variant="empty" compact>
+                    {t("overview.recent.noInteractions")}
+                  </FeedbackState>
                 )}
               </article>
 
-              <article className="rounded-2xl border border-outline-variant bg-white p-6 shadow-sm">
+              <article className="ui-card p-4 sm:p-5">
                 <h4 className="mb-2 flex items-center gap-2 font-bold text-on-surface">
                   <Stethoscope className="h-5 w-5 text-primary" />
                   {t("overview.recent.doctorAvailability")}
@@ -724,7 +717,7 @@ export default function Overview({ user, onNavigate }: OverviewProps) {
                     aria-label={t("overview.stats.loading")}
                   />
                 ) : doctorAvailabilityError ? (
-                  <p role="alert" className="text-sm text-rose-700">
+                  <p role="alert" className="ui-notice ui-notice--error">
                     {t(doctorAvailabilityError)}
                   </p>
                 ) : (
@@ -790,9 +783,9 @@ export default function Overview({ user, onNavigate }: OverviewProps) {
                         })}
                       </ul>
                     ) : (
-                      <p className="text-sm text-secondary">
+                      <FeedbackState variant="empty" compact>
                         {t("overview.recent.noDoctors")}
-                      </p>
+                      </FeedbackState>
                     )}
                   </>
                 )}

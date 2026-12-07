@@ -18,21 +18,6 @@ export interface UserSession {
   roleName: RoleName;
 }
 
-// المريض في قاعدة البيانات
-export interface Patient {
-  id: string;
-  username?: string;
-  fullName: string;
-  email: string;
-  address: string;
-  dob: string;
-  gender: "Male" | "Female" | "Other";
-  bloodType: string;
-  department: string;
-  lastVisit: string;
-  status: "Stable" | "Critical" | "Recovering" | "Observation";
-}
-
 export interface PatientRecord {
   PatientID: number | string;
   UserID: number | string;
@@ -48,26 +33,4 @@ export interface PatientRecord {
   Gender?: string | null;
   BloodType: string | null;
   [key: string]: unknown;
-}
-
-// المواعيد في قاعدة البيانات
-export interface Appointment {
-  id: string;
-  patientName: string;
-  doctorName: string;
-  dateTime: string;
-  department: string;
-  status: "Scheduled" | "Completed" | "Pending" | "Cancelled" | "In Progress"; // تم إضافة In Progress للتوافق مع شاشات الانتظار
-  reason: string;
-}
-
-// السجلات الطبية في قاعدة البيانات لضمان دقة الـ Data Flow مع الـ Frontend
-export interface MedicalRecord {
-  id: string;
-  patientName: string;
-  date?: string; // جعلناه اختيارياً لأن النموذج لا يرسله مباشرة بل يحدده السيرفر أو يظهر ديناميكياً
-  diagnosis: string;
-  treatment: string;
-  physician: string;
-  status?: "Finalized" | "Draft" | "Pending Review"; // اختياري ليتوافق مع الـ Payload القادم من الـ Form
 }

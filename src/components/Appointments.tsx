@@ -8,6 +8,8 @@ import {
   type DirectoryPerson,
 } from "../personDirectory.js";
 import { formatDisplayName } from "../i18n.js";
+import { formatDateTime } from "../dateTime.js";
+import FeedbackState from "./FeedbackState.jsx";
 import SearchablePersonSelect from "./SearchablePersonSelect.jsx";
 import { RoleID, type UserSession } from "../types.js";
 
@@ -262,12 +264,9 @@ export default function Appointments({ user, searchTerm }: AppointmentsProps) {
   };
 
   const formatAppointmentDate = (date: string) => {
-    const parsedDate = new Date(date);
-    if (Number.isNaN(parsedDate.getTime())) return t("appointments.table.invalidDate");
-    return new Intl.DateTimeFormat(i18n.language, {
-      dateStyle: "medium",
-      timeStyle: "short",
-    }).format(parsedDate);
+    return (
+      formatDateTime(date, i18n.language) ?? t("appointments.table.invalidDate")
+    );
   };
 
   const getStatusStyle = (appointmentStatus: string) => {
@@ -347,30 +346,30 @@ export default function Appointments({ user, searchTerm }: AppointmentsProps) {
   return (
     <div
       dir={i18n.language.startsWith("ar") ? "rtl" : "ltr"}
-      className="space-y-8 animate-in fade-in duration-300"
+      className="ui-page animate-in fade-in duration-300"
     >
       <header>
-        <h2 className="text-3xl font-bold tracking-tight text-primary">
+        <h2 className="ui-page-title">
           {t("appointments.title")}
         </h2>
-        <p className="mt-1 text-sm text-secondary">{t("appointments.subtitle")}</p>
+        <p className="ui-page-subtitle">{t("appointments.subtitle")}</p>
       </header>
 
       {notification && (
-        <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-500/20 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">
+        <div role="status" className="ui-notice ui-notice--success">
           <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
           <span>{t(notification)}</span>
         </div>
       )}
       {(errorMsg || actionError) && (
-        <div role="alert" className="flex items-center gap-2 rounded-xl border border-rose-500/20 bg-rose-50 p-4 text-sm font-semibold text-rose-800">
+        <div role="alert" className="ui-notice ui-notice--error">
           <ShieldAlert className="h-5 w-5 shrink-0 text-rose-600" />
           <span>{t(actionError ?? errorMsg ?? "appointments.errors.fetchFailed")}</span>
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-        <section className="h-fit rounded-2xl border border-outline-variant bg-white p-6 lg:col-span-4">
+      <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
+        <section className="ui-card h-fit p-5 sm:p-6 lg:col-span-4">
           <h3 className="mb-5 flex items-center gap-2 border-b border-slate-100 pb-3.5 text-sm font-bold uppercase tracking-wider text-primary">
             <Plus className="h-4 w-4" />
             {t("appointments.form.title")}
@@ -423,10 +422,11 @@ export default function Appointments({ user, searchTerm }: AppointmentsProps) {
               <input
                 id="appointment-date"
                 type="datetime-local"
+                dir="ltr"
                 required
                 value={appointmentDate}
                 onChange={(event) => setAppointmentDate(event.target.value)}
-                className="w-full rounded-lg border border-outline-variant bg-surface px-3.5 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary"
+                className="ui-control"
               />
               {hasNearbyDoctorAppointment && (
                 <p
@@ -449,7 +449,7 @@ export default function Appointments({ user, searchTerm }: AppointmentsProps) {
                     setStatus(event.target.value);
                   }
                 }}
-                className="w-full rounded-lg border border-outline-variant bg-surface px-3.5 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary"
+                className="ui-control"
               >
                 {appointmentStatuses.map((appointmentStatus) => (
                   <option key={appointmentStatus} value={appointmentStatus}>
@@ -468,8 +468,8 @@ export default function Appointments({ user, searchTerm }: AppointmentsProps) {
           </form>
         </section>
 
-        <section className="flex flex-col overflow-hidden rounded-2xl border border-outline-variant bg-white shadow-sm lg:col-span-8">
-          <div className="flex items-center justify-between border-b border-outline-variant bg-slate-50 px-6 py-4">
+        <section className="ui-card flex min-w-0 flex-col overflow-hidden lg:col-span-8">
+          <div className="ui-card-header">
             <h3 className="flex items-center gap-2 text-base font-bold text-primary">
               <Calendar className="h-5 w-5" />
               {t("appointments.table.title")}
@@ -479,31 +479,36 @@ export default function Appointments({ user, searchTerm }: AppointmentsProps) {
             </span>
           </div>
 
-          <div className="overflow-x-auto">
+          <div
+            className="ui-table-scroll"
+            role="region"
+            aria-label={t("appointments.table.title")}
+            tabIndex={0}
+          >
             {loading ? (
-              <div role="status" className="p-16 text-center text-sm font-semibold text-secondary">
+              <FeedbackState variant="loading">
                 {t("appointments.loading")}
-              </div>
+              </FeedbackState>
             ) : errorMsg ? (
-              <div className="p-16 text-center">
+              <div className="ui-feedback">
                 <button
                   type="button"
                   onClick={() => void fetchAppointments()}
-                  className="text-sm font-bold text-primary underline"
+                  className="rounded px-2 py-1 text-sm font-bold text-primary underline"
                 >
                   {t("appointments.table.retry")}
                 </button>
               </div>
             ) : appointments.length === 0 ? (
-              <div className="p-16 text-center text-sm font-semibold text-secondary">
+              <FeedbackState variant="empty">
                 {t("appointments.noAppointments")}
-              </div>
+              </FeedbackState>
             ) : filteredAppointments.length === 0 ? (
-              <div className="p-16 text-center text-sm font-semibold text-secondary">
+              <FeedbackState variant="empty">
                 {t("appointments.searchNoResults", { term: searchTerm })}
-              </div>
+              </FeedbackState>
             ) : (
-              <table className="w-full border-collapse">
+              <table className="ui-data-table">
                 <thead className="border-b border-outline-variant bg-slate-50">
                   <tr>
                     <th className="px-5 py-3 text-start text-xs font-bold uppercase tracking-wider text-secondary">
@@ -625,7 +630,7 @@ export default function Appointments({ user, searchTerm }: AppointmentsProps) {
               </table>
             )}
           </div>
-          <footer className="border-t border-outline-variant bg-slate-50 px-6 py-4 text-[11px] font-bold text-secondary">
+          <footer className="border-t border-outline-variant bg-slate-50 px-4 py-3 text-xs font-semibold text-secondary sm:px-6 sm:py-4">
             {t("appointments.table.footer")}
           </footer>
         </section>

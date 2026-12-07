@@ -42,6 +42,7 @@
     "allowImportingTsExtensions": true,
 
    
-    "noEmit": true
+    "noEmit": true,
+    "noUnusedLocals": true
   }
 }

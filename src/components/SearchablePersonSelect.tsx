@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { DirectoryPerson } from "../personDirectory.js";
 import { formatDisplayName } from "../i18n.js";
@@ -30,6 +30,7 @@ export default function SearchablePersonSelect({
   const { i18n } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [activeIndex, setActiveIndex] = useState(0);
 
   const sortedPeople = useMemo(
     () =>
@@ -68,16 +69,24 @@ export default function SearchablePersonSelect({
       <input
         id={id}
         type="text"
+        dir="auto"
         role="combobox"
         aria-autocomplete="list"
         aria-controls={`${id}-options`}
+        aria-activedescendant={
+          isOpen && filteredPeople[activeIndex]
+            ? `${id}-option-${activeIndex}`
+            : undefined
+        }
         aria-expanded={isOpen}
+        aria-haspopup="listbox"
         aria-required="true"
         autoComplete="off"
         disabled={disabled}
         value={inputValue}
         onFocus={() => {
           setQuery("");
+          setActiveIndex(0);
           setIsOpen(true);
         }}
         onBlur={() => {
@@ -85,35 +94,49 @@ export default function SearchablePersonSelect({
         }}
         onChange={(event) => {
           setQuery(event.target.value);
+          setActiveIndex(0);
           setIsOpen(true);
         }}
         onKeyDown={(event) => {
           if (event.key === "Escape") setIsOpen(false);
+          if (event.key === "ArrowDown" && isOpen && filteredPeople.length) {
+            event.preventDefault();
+            setActiveIndex((index) => Math.min(index + 1, filteredPeople.length - 1));
+          }
+          if (event.key === "ArrowUp" && isOpen && filteredPeople.length) {
+            event.preventDefault();
+            setActiveIndex((index) => Math.max(index - 1, 0));
+          }
           if (event.key === "Enter" && isOpen) {
             event.preventDefault();
-            if (filteredPeople[0]) selectPerson(filteredPeople[0]);
+            if (filteredPeople[activeIndex]) {
+              selectPerson(filteredPeople[activeIndex]);
+            }
           }
         }}
         placeholder={placeholder}
-        className="w-full rounded-lg border border-outline-variant bg-surface px-3.5 py-2.5 text-start text-sm outline-none transition-all focus:border-primary focus:ring-2 focus:ring-primary disabled:cursor-not-allowed disabled:opacity-60"
+        className="ui-control bg-surface text-start disabled:cursor-not-allowed disabled:opacity-60"
       />
       {isOpen && !disabled && (
         <ul
           id={`${id}-options`}
           role="listbox"
-          className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-lg border border-outline-variant bg-white py-1 shadow-lg"
+          className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-xl border border-outline-variant bg-white py-1 shadow-md"
         >
           {filteredPeople.length ? (
-            filteredPeople.map((person) => (
+            filteredPeople.map((person, index) => (
               <li key={person.id} role="presentation">
                 <button
+                  id={`${id}-option-${index}`}
                   type="button"
                   role="option"
                   aria-selected={person.id === value}
                   dir="auto"
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => selectPerson(person)}
-                  className="w-full px-3.5 py-2 text-start text-sm text-on-surface transition-colors hover:bg-primary/5 focus:bg-primary/5 focus:outline-none"
+                  className={`min-h-10 w-full px-3.5 py-2 text-start text-sm text-on-surface transition-colors hover:bg-primary/5 focus:bg-primary/5 focus:outline-none ${
+                    index === activeIndex ? "bg-primary/5" : ""
+                  }`}
                 >
                   {getPersonDisplayName(person, i18n.language)}
                 </button>

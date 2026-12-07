@@ -1,8 +1,7 @@
 import React, { useState } from "react";
-import { isAxiosError } from "axios";
 import { Loader2, Save, ShieldAlert, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { apiClient } from "../api.js";
+import { apiClient, getApiErrorMessage } from "../api.js";
 import { PatientRecord } from "../types.js";
 
 interface PatientModalProps {
@@ -22,31 +21,8 @@ const isPatientRecord = (value: unknown): value is PatientRecord => {
   );
 };
 
-const getApiError = (error: unknown): string | null => {
-  if (!isAxiosError(error)) return null;
-  const data: unknown = error.response?.data;
-  if (!data || typeof data !== "object") return null;
-  const responseData = data as Record<string, unknown>;
-  const detail = responseData.message ?? responseData.errors ?? responseData.error;
-  if (typeof detail === "string") return detail;
-  if (Array.isArray(detail)) {
-    return detail
-      .map((item) => {
-        if (typeof item === "string") return item;
-        if (item && typeof item === "object" && "message" in item) {
-          return String(item.message);
-        }
-        return "";
-      })
-      .filter(Boolean)
-      .join("; ");
-  }
-  return null;
-};
-
 const bloodTypes = ["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"];
-const inputClassName =
-  "w-full rounded-lg border border-outline-variant bg-surface px-3.5 py-2.5 text-sm outline-none transition-all focus:border-primary focus:ring-2 focus:ring-primary";
+const inputClassName = "ui-control bg-surface";
 
 interface PatientFormData {
   FullName: string;
@@ -184,7 +160,7 @@ export default function PatientModal({
         });
       } catch (error) {
         console.error("Failed to update patient:", error);
-        setErrorMsg(getApiError(error) ?? t("patientModal.errors.updateFailed"));
+        setErrorMsg(getApiErrorMessage(error) ?? t("patientModal.errors.updateFailed"));
       } finally {
         setLoading(false);
       }
@@ -211,22 +187,22 @@ export default function PatientModal({
       onSaveSuccess(isPatientRecord(createdPatient) ? createdPatient : null);
     } catch (error) {
       console.error("Failed to create patient:", error);
-      setErrorMsg(getApiError(error) ?? t("patientModal.errors.saveFailed"));
+      setErrorMsg(getApiErrorMessage(error) ?? t("patientModal.errors.saveFailed"));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 backdrop-blur-sm sm:p-4">
       <section
         role="dialog"
         aria-modal="true"
         aria-labelledby="patient-modal-title"
         dir={i18n.language === "ar" ? "rtl" : "ltr"}
-        className="w-full max-w-lg overflow-hidden rounded-2xl border border-outline-variant bg-white shadow-2xl"
+        className="ui-modal max-w-lg"
       >
-        <header className="flex items-center justify-between border-b border-outline-variant bg-slate-50 px-6 py-5">
+        <header className="flex items-center justify-between gap-3 border-b border-outline-variant bg-slate-50 px-4 py-4 sm:px-6 sm:py-5">
           <div>
             <h2 id="patient-modal-title" className="text-xl font-bold text-primary">
               {t(isEditing ? "patientModal.editTitle" : "patientModal.title")}
@@ -239,21 +215,21 @@ export default function PatientModal({
             type="button"
             onClick={onClose}
             aria-label={t("patientModal.buttons.cancel")}
-            className="rounded-lg p-2 text-secondary transition-colors hover:bg-slate-200"
+            className="shrink-0 rounded-lg p-2 text-secondary transition-colors hover:bg-slate-200"
           >
             <X className="h-5 w-5" />
           </button>
         </header>
 
-        <form onSubmit={handleSubmit} className="space-y-5 p-6">
+        <form onSubmit={handleSubmit} className="space-y-5 p-4 sm:p-6">
           {errorMsg && (
-            <div role="alert" className="flex items-center gap-2 rounded-lg border border-rose-500/20 bg-rose-50 p-3 text-sm font-semibold text-rose-800">
+            <div role="alert" className="ui-notice ui-notice--error">
               <ShieldAlert className="h-5 w-5 shrink-0" />
               <span>{errorMsg}</span>
             </div>
           )}
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid min-w-0 gap-4 sm:grid-cols-2">
             {isEditing && (
               <div className="space-y-1.5 sm:col-span-2">
                 <label
@@ -266,6 +242,7 @@ export default function PatientModal({
                   id="patient-FullName"
                   name="FullName"
                   type="text"
+                  dir="auto"
                   required
                   maxLength={100}
                   value={formData.FullName}
@@ -291,6 +268,14 @@ export default function PatientModal({
                     id={`patient-${name}`}
                     name={name}
                     type={type}
+                    dir={
+                      name === "Email" ||
+                      name === "Username" ||
+                      name === "Password" ||
+                      name === "DateOfBirth"
+                        ? "ltr"
+                        : "auto"
+                    }
                     required={name !== "Address"}
                     minLength={minLength}
                     maxLength={maxLength}
@@ -349,14 +334,14 @@ export default function PatientModal({
               type="button"
               onClick={onClose}
               disabled={loading}
-              className="rounded-lg border border-outline-variant px-4 py-2.5 text-sm font-bold text-secondary transition-colors hover:bg-slate-50 disabled:opacity-50"
+              className="min-h-11 rounded-lg border border-outline-variant px-4 py-2.5 text-sm font-bold text-secondary transition-colors hover:bg-slate-50 disabled:opacity-50"
             >
               {t("patientModal.buttons.cancel")}
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
               {t(isEditing ? "patientModal.buttons.saveChanges" : "patientModal.buttons.save")}

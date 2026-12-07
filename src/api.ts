@@ -1,4 +1,4 @@
-import axios from "axios";
+import axios, { isAxiosError } from "axios";
 
 const configuredApiBaseUrl = import.meta.env.VITE_API_URL || "http://localhost:3000";
 
@@ -32,6 +32,30 @@ export const apiClient = axios.create({
   },
 });
 
+export const getApiErrorMessage = (error: unknown): string | null => {
+  if (!isAxiosError(error)) return null;
+  const data: unknown = error.response?.data;
+  if (!data || typeof data !== "object") return null;
+
+  const responseData = data as Record<string, unknown>;
+  const detail = responseData.message ?? responseData.errors ?? responseData.error;
+  if (typeof detail === "string") return detail;
+  if (!Array.isArray(detail)) return null;
+
+  return (
+    detail
+      .map((item) => {
+        if (typeof item === "string") return item;
+        if (item && typeof item === "object" && "message" in item) {
+          return String(item.message);
+        }
+        return "";
+      })
+      .filter(Boolean)
+      .join("; ") || null
+  );
+};
+
 // 2. معترض الاستجابات (Response Interceptor) للتعامل المركزي مع انتهاء الجلسة
 apiClient.interceptors.response.use(
   (response) => response,
@@ -44,28 +68,3 @@ apiClient.interceptors.response.use(
     return Promise.reject(error);
   }
 );
-
-// 3. دوال المصادقة (Auth Services) جاهزة للاستدعاء في شاشة الدخول
-export interface LoginCredentials {
-  username?: string;
-  email?: string;
-  password: string;
-}
-
-export const authService = {
-  login: async (credentials: LoginCredentials) => {
-    const response = await apiClient.post("/auth/login", credentials);
-    return response.data;
-  },
-
-  logout: async () => {
-    const response = await apiClient.post("/auth/logout");
-    return response.data;
-  },
-
-  // للتحقق من الجلسة الحالية عند تحديث الصفحة (Refresh)
-  getCurrentUser: async () => {
-    const response = await apiClient.get("/auth/me"); // تأكد من اسم المسار في routes/auth.js
-    return response.data;
-  },
-};

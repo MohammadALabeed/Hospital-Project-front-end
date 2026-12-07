@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Plus, Search, ShieldAlert, Stethoscope } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { apiClient } from "../api.js";
@@ -8,8 +8,10 @@ import {
   saveDoctorPresence,
   type DoctorAppointmentStatus,
 } from "../doctorAvailability.js";
-import { formatDisplayName, useAutoLocalizedText } from "../i18n.js";
+import { formatDisplayName } from "../i18n.js";
 import { RoleID, type UserSession } from "../types.js";
+import AutoLocalizedValue from "./AutoLocalizedValue.jsx";
+import FeedbackState from "./FeedbackState.jsx";
 import DoctorModal from "./DoctorModal.jsx";
 
 interface DoctorRecord {
@@ -82,20 +84,6 @@ const isPersonalInfoRecord = (value: unknown): value is PersonalInfoRecord => {
     )
   );
 };
-
-interface AutoLocalizedValueProps {
-  text: string;
-  className?: string;
-}
-
-function AutoLocalizedValue({ text, className = "" }: AutoLocalizedValueProps) {
-  const localizedText = useAutoLocalizedText(text);
-  return (
-    <span dir="auto" className={`block ${className}`}>
-      {localizedText}
-    </span>
-  );
-}
 
 export default function Doctors({ user, searchTerm }: DoctorsProps) {
   const { t, i18n } = useTranslation();
@@ -237,19 +225,19 @@ export default function Doctors({ user, searchTerm }: DoctorsProps) {
   return (
     <div
       dir={i18n.language.startsWith("ar") ? "rtl" : "ltr"}
-      className="space-y-8 animate-in fade-in duration-300"
+      className="ui-page animate-in fade-in duration-300"
     >
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight text-primary">
+          <h2 className="ui-page-title">
             {t("doctors.header.title")}
           </h2>
-          <p className="mt-1 text-sm text-secondary">{t("doctors.header.subtitle")}</p>
+          <p className="ui-page-subtitle">{t("doctors.header.subtitle")}</p>
         </div>
         <button
           type="button"
           onClick={() => setShowModal(true)}
-          className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-3 text-xs font-bold text-white shadow-md transition-colors hover:bg-primary/90"
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-primary/90"
         >
           <Plus className="h-4 w-4" />
           {t("doctors.header.addButton")}
@@ -257,33 +245,33 @@ export default function Doctors({ user, searchTerm }: DoctorsProps) {
       </header>
 
       {notification && (
-        <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-500/20 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">
+        <div role="status" className="ui-notice ui-notice--success">
           <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
           <span>{t(notification)}</span>
         </div>
       )}
 
       {errorMsg && (
-        <div role="alert" className="flex items-center gap-2 rounded-xl border border-rose-500/20 bg-rose-50 p-4 text-sm font-semibold text-rose-800">
+        <div role="alert" className="ui-notice ui-notice--error">
           <ShieldAlert className="h-5 w-5 shrink-0 text-rose-600" />
           <span>{t(errorMsg)}</span>
         </div>
       )}
       {presenceError && (
-        <div role="alert" className="flex items-center gap-2 rounded-xl border border-rose-500/20 bg-rose-50 p-4 text-sm font-semibold text-rose-800">
+        <div role="alert" className="ui-notice ui-notice--error">
           <ShieldAlert className="h-5 w-5 shrink-0 text-rose-600" />
           <span>{t(presenceError)}</span>
         </div>
       )}
 
-      <section className="overflow-hidden rounded-2xl border border-outline-variant bg-white shadow-sm">
-        <div className="flex flex-col gap-3 border-b border-outline-variant bg-slate-50/50 px-6 py-4 md:flex-row md:items-center md:justify-between">
+      <section className="ui-card overflow-hidden">
+        <div className="ui-card-header">
           <h3 className="flex items-center gap-2 text-base font-bold text-on-surface">
             <Stethoscope className="h-5 w-5 text-primary" />
             {t("doctors.table.title")}
           </h3>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <label className="relative block w-full sm:w-72">
+            <label             className="relative block w-full min-w-0 sm:w-72">
               <span className="sr-only">{t("doctors.table.filterLabel")}</span>
               <Search
                 aria-hidden="true"
@@ -298,7 +286,7 @@ export default function Doctors({ user, searchTerm }: DoctorsProps) {
                 placeholder={t("doctors.table.filterPlaceholder")}
                 aria-label={t("doctors.table.filterLabel")}
                 dir="auto"
-                className={`w-full rounded-lg border border-outline-variant bg-white py-2 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary ${
+                className={`ui-control ${
                   i18n.language.startsWith("ar") ? "pl-3 pr-9" : "pl-9 pr-3"
                 }`}
               />
@@ -309,29 +297,34 @@ export default function Doctors({ user, searchTerm }: DoctorsProps) {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        <div
+          className="ui-table-scroll"
+          role="region"
+          aria-label={t("doctors.table.title")}
+          tabIndex={0}
+        >
           {loading ? (
-            <div role="status" className="p-16 text-center text-sm font-semibold text-secondary">
+            <FeedbackState variant="loading">
               {t("doctors.table.loading")}
-            </div>
+            </FeedbackState>
           ) : errorMsg ? (
-            <div className="p-16 text-center">
+            <div className="ui-feedback">
               <button
                 type="button"
                 onClick={() => void fetchDoctors()}
-                className="text-sm font-bold text-primary underline"
+                className="rounded px-2 py-1 text-sm font-bold text-primary underline"
               >
                 {t("doctors.table.retry")}
               </button>
             </div>
           ) : filteredDoctors.length === 0 ? (
-            <div className="p-16 text-center text-sm font-semibold text-secondary">
+            <FeedbackState variant="empty">
               {activeSearchTerm
                 ? t("doctors.table.noSearchResults", { term: activeSearchTerm })
                 : t("doctors.table.empty")}
-            </div>
+            </FeedbackState>
           ) : (
-            <table className="w-full border-collapse">
+            <table className="ui-data-table">
               <thead className="border-b border-outline-variant bg-slate-50">
                 <tr>
                   {[

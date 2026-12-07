@@ -344,20 +344,19 @@ export default function Layout({
     // الحاوية الرئيسية الواجهة بالكامل ودعم اتجاه الصفحات RTL/LTR بشكل ديناميكي
     <div
       dir={isRtl ? "rtl" : "ltr"}
-      className="flex h-screen w-full bg-surface-container-low text-on-surface 
-      antialiased overflow-hidden font-sans"
+      className="flex h-dvh w-full overflow-hidden bg-surface-container-low font-sans text-on-surface antialiased"
     >
       {/* القائمة الجانبية للنظام (Sidebar) */}
       <aside
-        className={`w-64 bg-white flex flex-col h-full shrink-0 ${isRtl ? "border-l" : "border-r"} border-outline-variant`}
+        className={`flex h-full w-16 shrink-0 flex-col bg-white md:w-64 ${isRtl ? "border-l" : "border-r"} border-outline-variant`}
       >
         {/* قسم الشعار والاسم (Header) */}
-        <div className="p-6 border-b border-outline-variant">
-          <div className="flex items-center gap-3">
+        <div className="border-b border-outline-variant p-2 md:p-6">
+          <div className="flex items-center justify-center gap-3 md:justify-start">
             <span className="p-2 bg-primary text-white rounded-xl shadow-md">
               <BriefcaseMedical className="w-5 h-5" />
             </span>
-            <div>
+            <div className="hidden min-w-0 md:block">
               <h1 className="font-bold text-lg text-primary tracking-tight">
                 {t("common.brandName")}
               </h1>
@@ -369,15 +368,19 @@ export default function Layout({
         </div>
 
         {/* قائمة أزرار التنقل بين أقسام النظام */}
-        <nav className="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto">
+        <nav aria-label={t("layout.sidebar.systemBrand")} className="flex-1 space-y-1.5 overflow-y-auto px-2 py-4 md:px-4 md:py-6">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = currentTab === item.id;
             return (
               <button
                 key={item.id}
+                type="button"
                 onClick={() => onTabChange(item.id)}
-                className={`w-full flex items-center gap-3.5 px-4.5 py-3.5 rounded-xl font-semibold text-sm transition-all focus:outline-none cursor-pointer ${
+                aria-label={item.label}
+                aria-current={isActive ? "page" : undefined}
+                title={item.label}
+                className={`flex min-h-11 w-full items-center justify-center gap-3.5 rounded-xl px-2 py-3 text-sm font-semibold transition-colors focus:outline-none cursor-pointer md:justify-start md:px-4.5 ${
                   isRtl ? "text-right" : "text-left"
                 } ${
                   isActive
@@ -388,15 +391,15 @@ export default function Layout({
                 <Icon
                   className={`w-5 h-5 ${isActive ? "text-primary" : "text-secondary"}`}
                 />
-                <span className="flex-1">{item.label}</span>
+                <span className="sr-only md:not-sr-only md:flex-1">{item.label}</span>
               </button>
             );
           })}
         </nav>
 
         {/* أسفل القائمة الجانبية: كارت الموظف الحالي وزر تسجيل الخروج */}
-        <div className="p-4 border-t border-outline-variant bg-slate-50">
-          <div className="flex items-center gap-3 p-2.5 rounded-xl">
+        <div className="border-t border-outline-variant bg-slate-50 p-2 md:p-4">
+          <div className="flex items-center justify-center gap-3 rounded-xl p-1 md:justify-start md:p-2.5">
             <img
               src={getAvatar()}
               alt={formatDisplayName(user.fullName, i18n.language)}
@@ -407,7 +410,7 @@ export default function Layout({
               }}
             />
 
-            <div className="flex-1 min-w-0">
+            <div className="hidden min-w-0 flex-1 md:block">
               <p dir="auto" className="text-xs font-bold text-on-surface truncate">
                 {formatDisplayName(user.fullName, i18n.language)}
               </p>
@@ -422,13 +425,16 @@ export default function Layout({
           </div>
 
           <button
+            type="button"
             onClick={onLogout}
-            className={`w-full flex items-center gap-3.5 px-4.5 py-3 mt-3 text-red-600 font-semibold text-sm rounded-xl hover:bg-red-50 transition-all focus:outline-none cursor-pointer ${
+            aria-label={t("layout.sidebar.logout")}
+            title={t("layout.sidebar.logout")}
+            className={`mt-2 flex min-h-11 w-full items-center justify-center gap-3.5 rounded-xl px-2 py-3 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50 focus:outline-none cursor-pointer md:mt-3 md:justify-start md:px-4.5 ${
               isRtl ? "text-right" : "text-left"
             }`}
           >
             <LogOut className="w-5 h-5" />
-            <span>{t("layout.sidebar.logout")}</span>
+            <span className="sr-only md:not-sr-only">{t("layout.sidebar.logout")}</span>
           </button>
         </div>
       </aside>
@@ -436,9 +442,9 @@ export default function Layout({
       {/* القسم الرئيسي للمحتوى */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* الشريط العلوي للصفحة (Navbar) */}
-        <header className="h-18 shrink-0 border-b border-outline-variant bg-white flex justify-between items-center px-10">
+        <header className="flex min-h-18 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-outline-variant bg-white px-3 py-2 sm:flex-nowrap sm:justify-between sm:px-6 lg:px-10">
           {/* حقل البحث العالمي وسياق الأيقونة المتغير */}
-          <div className="flex items-center gap-3 flex-1 max-w-md relative group">
+          <div className="group relative order-1 flex min-w-0 flex-1 items-center gap-3 sm:max-w-md">
             <Search
               className={`absolute ${isRtl ? "right-3.5" : "left-3.5"} top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors w-4 h-4`}
             />
@@ -457,9 +463,9 @@ export default function Layout({
               placeholder={t(
                 "layout.navbar.searchPlaceholder",
               )}
-              className={`w-full bg-slate-50 border border-outline-variant rounded-lg py-2.5 ${
+              className={`ui-control bg-slate-50 ${
                 isRtl ? "pr-10 pl-4 text-right" : "pl-10 pr-4 text-left"
-              } text-xs font-sans focus:outline-none focus:ring-2 focus:ring-primary transition-all`}
+              } text-xs font-sans`}
             />
             {currentTab === "dashboard" &&
               searchTerm.trim() &&
@@ -505,10 +511,12 @@ export default function Layout({
           </div>
 
           {/* أزرار الإجراءات، تغيير اللغة ومؤشر الاتصال */}
-          <div className="flex items-center gap-4">
+          <div className="order-2 flex w-full flex-wrap items-center justify-between gap-1 border-t border-outline-variant pt-2 sm:w-auto sm:justify-end sm:gap-3 sm:border-0 sm:pt-0 lg:gap-4">
             <button
+              type="button"
               onClick={toggleLanguage}
-              className="flex items-center gap-1.5 px-4 py-1.5 border border-primary bg-primary text-white rounded-lg text-xs font-bold hover:bg-primary/90 transition-all focus:outline-none cursor-pointer shadow-sm z-50"
+              aria-label={isRtl ? t("common.languageEnglish") : t("common.languageArabic")}
+              className="flex min-h-10 items-center gap-1.5 rounded-lg border border-primary bg-primary px-3 py-1.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-primary/90 focus:outline-none cursor-pointer sm:px-4"
             >
               {/* النص هنا يعكس دائماً اسم اللغة الأخرى للتحويل إليها بشكل منطقي */}
               <span>
@@ -521,7 +529,7 @@ export default function Layout({
             <div
               role="status"
               aria-live="polite"
-              className={`flex items-center gap-2 px-3 py-1.5 border rounded-full select-none text-xs font-bold ${
+              className={`flex min-h-9 items-center gap-2 rounded-full border px-2.5 py-1.5 text-xs font-bold select-none sm:px-3 ${
                 serverOnline
                   ? "bg-emerald-50 border-emerald-500/20 text-emerald-700"
                   : "bg-rose-50 border-rose-500/20 text-rose-700"
@@ -540,12 +548,13 @@ export default function Layout({
             <button
               type="button"
               title={t("layout.navbar.notificationsComingSoon")}
+              aria-label={t("layout.navbar.notificationsComingSoon")}
               onClick={() =>
                 alert(
                   t("layout.navbar.noNotifications"),
                 )
               }
-              className="p-2 hover:bg-slate-100 rounded-full text-slate-600 cursor-pointer transition-colors focus:outline-none relative"
+              className="relative min-h-10 min-w-10 rounded-full p-2 text-slate-600 transition-colors hover:bg-slate-100 focus:outline-none cursor-pointer"
             >
               <Bell className="w-5 h-5" />
               <span
@@ -556,12 +565,13 @@ export default function Layout({
             <button
               type="button"
               title={t("layout.navbar.settingsComingSoon")}
+              aria-label={t("layout.navbar.settingsComingSoon")}
               onClick={() =>
                 alert(
                   t("layout.navbar.settingsMaintenance"),
                 )
               }
-              className="p-2 hover:bg-slate-100 rounded-full text-slate-600 cursor-pointer transition-colors focus:outline-none"
+              className="min-h-10 min-w-10 rounded-full p-2 text-slate-600 transition-colors hover:bg-slate-100 focus:outline-none cursor-pointer"
             >
               <Settings className="w-5 h-5" />
             </button>
@@ -571,7 +581,7 @@ export default function Layout({
               title={t("layout.navbar.quickGuideTitle")}
               aria-label={t("layout.navbar.quickGuideTitle")}
               onClick={() => setShowQuickGuide(true)}
-              className="p-2 hover:bg-slate-100 rounded-full text-slate-600 cursor-pointer transition-colors focus:outline-none"
+              className="min-h-10 min-w-10 rounded-full p-2 text-slate-600 transition-colors hover:bg-slate-100 focus:outline-none cursor-pointer"
             >
               <HelpCircle className="w-5 h-5" />
             </button>
@@ -580,7 +590,7 @@ export default function Layout({
 
         {showQuickGuide && (
           <div
-            className="fixed inset-0 z-60 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+            className="fixed inset-0 z-60 flex items-center justify-center bg-black/50 p-3 backdrop-blur-sm sm:p-4"
             onMouseDown={(event) => {
               if (event.target === event.currentTarget) setShowQuickGuide(false);
             }}
@@ -590,7 +600,7 @@ export default function Layout({
               aria-modal="true"
               aria-labelledby="quick-guide-title"
               dir={isRtl ? "rtl" : "ltr"}
-              className="w-full max-w-xl rounded-2xl border border-outline-variant bg-white p-6 shadow-2xl"
+              className="ui-modal max-w-xl p-4 sm:p-6"
             >
               <header className="mb-5 flex items-start justify-between gap-4">
                 <h2 id="quick-guide-title" className="text-xl font-bold text-primary">
@@ -615,7 +625,7 @@ export default function Layout({
         )}
 
         {/* مساحة العرض المركزية والحرّة لكل صفحة على حدة */}
-        <main className="flex-1 overflow-y-auto p-10 bg-[#f8f9fb]">
+        <main className="min-w-0 flex-1 overflow-y-auto bg-[#f8f9fb] p-3 sm:p-5 lg:p-8">
           {children}
         </main>
       </div>

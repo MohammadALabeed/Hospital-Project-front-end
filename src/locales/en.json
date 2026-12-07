@@ -19,6 +19,8 @@
     "title": "Unified Medical Portal",
     "usernameLabel": "Username",
     "passwordLabel": "Password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
     "button": "Secure Sign In",
     "error": "Authentication failed. Please check your credentials and try again.",
     "forgotPassword": "Forgot Password?",

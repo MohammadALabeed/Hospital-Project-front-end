@@ -1,8 +1,7 @@
 import React, { useState } from "react";
-import { isAxiosError } from "axios";
 import { Loader2, Save, ShieldAlert, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { apiClient } from "../api.js";
+import { apiClient, getApiErrorMessage } from "../api.js";
 import { RoleID } from "../types.js";
 
 interface DoctorModalProps {
@@ -64,8 +63,7 @@ const initialFormData: DoctorFormData = {
   ClinicNumber: "",
 };
 
-const inputClassName =
-  "w-full rounded-lg border border-outline-variant bg-surface px-3.5 py-2.5 text-sm outline-none transition-all focus:border-primary focus:ring-2 focus:ring-primary";
+const inputClassName = "ui-control bg-surface";
 
 const getCreatedUserId = (value: unknown): number | null => {
   if (!value || typeof value !== "object") return null;
@@ -140,10 +138,8 @@ export default function DoctorModal({ onClose, onCreated }: DoctorModalProps) {
       onCreated();
     } catch (error) {
       console.error(`Failed to create doctor during ${failedStep} step:`, error);
-      const serverMessage = isAxiosError(error)
-        ? error.response?.data?.message || error.response?.data?.error
-        : null;
-      if (typeof serverMessage === "string" && serverMessage.trim()) {
+      const serverMessage = getApiErrorMessage(error);
+      if (serverMessage?.trim()) {
         setErrorMsg(serverMessage);
       } else if (error instanceof Error && error.message) {
         setErrorMsg(error.message);
@@ -156,15 +152,15 @@ export default function DoctorModal({ onClose, onCreated }: DoctorModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 backdrop-blur-sm sm:p-4">
       <section
         role="dialog"
         aria-modal="true"
         aria-labelledby="doctor-modal-title"
         dir={i18n.language.startsWith("ar") ? "rtl" : "ltr"}
-        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-outline-variant bg-white shadow-2xl"
+        className="ui-modal max-w-2xl"
       >
-        <header className="sticky top-0 flex items-center justify-between gap-4 border-b border-outline-variant bg-slate-50 px-6 py-5">
+        <header className="sticky top-0 flex items-center justify-between gap-4 border-b border-outline-variant bg-slate-50 px-4 py-4 sm:px-6 sm:py-5">
           <div>
             <h2 id="doctor-modal-title" className="text-xl font-bold text-primary">
               {t("doctors.form.title")}
@@ -182,15 +178,15 @@ export default function DoctorModal({ onClose, onCreated }: DoctorModalProps) {
           </button>
         </header>
 
-        <form noValidate onSubmit={handleSubmit} className="space-y-5 p-6">
+        <form noValidate onSubmit={handleSubmit} className="space-y-5 p-4 sm:p-6">
           {errorMsg && (
-            <div role="alert" className="flex items-center gap-2 rounded-lg border border-rose-500/20 bg-rose-50 p-3 text-sm font-semibold text-rose-800">
+            <div role="alert" className="ui-notice ui-notice--error">
               <ShieldAlert className="h-5 w-5 shrink-0" />
               <span>{errorMsg}</span>
             </div>
           )}
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid min-w-0 gap-4 sm:grid-cols-2">
             {([
               ["Username", "text", 50],
               ["Password", "password", undefined],
@@ -212,6 +208,14 @@ export default function DoctorModal({ onClose, onCreated }: DoctorModalProps) {
                   id={`doctor-${field}`}
                   name={field}
                   type={type}
+                  dir={
+                    field === "Username" ||
+                    field === "Password" ||
+                    field === "Email" ||
+                    field === "DateOfBirth"
+                      ? "ltr"
+                      : "auto"
+                  }
                   required={field !== "Address"}
                   maxLength={maxLength}
                   pattern={field === "Username" ? "[A-Za-z0-9]+" : undefined}
@@ -263,14 +267,14 @@ export default function DoctorModal({ onClose, onCreated }: DoctorModalProps) {
               type="button"
               onClick={onClose}
               disabled={loading}
-              className="rounded-lg border border-outline-variant px-4 py-2.5 text-sm font-bold text-secondary transition-colors hover:bg-slate-50 disabled:opacity-50"
+              className="min-h-11 rounded-lg border border-outline-variant px-4 py-2.5 text-sm font-bold text-secondary transition-colors hover:bg-slate-50 disabled:opacity-50"
             >
               {t("doctors.form.cancel")}
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
               {t("doctors.form.save")}

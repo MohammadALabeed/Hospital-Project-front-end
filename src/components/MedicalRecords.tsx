@@ -21,7 +21,10 @@ import {
   parseDirectoryPeople,
   type DirectoryPerson,
 } from "../personDirectory.js";
-import { formatDisplayName, useAutoLocalizedText } from "../i18n.js";
+import { formatDisplayName } from "../i18n.js";
+import AutoLocalizedValue from "./AutoLocalizedValue.jsx";
+import { formatDateTime } from "../dateTime.js";
+import FeedbackState from "./FeedbackState.jsx";
 import SearchablePersonSelect from "./SearchablePersonSelect.jsx";
 
 interface MedicalRecord {
@@ -347,20 +350,6 @@ const getAgreementScorePercent = (score: number) =>
 
 const getAgreementPercentage = (score: number) =>
   Math.round(getAgreementScorePercent(score));
-
-interface AutoLocalizedValueProps {
-  text: string;
-  className?: string;
-}
-
-function AutoLocalizedValue({ text, className = "" }: AutoLocalizedValueProps) {
-  const localizedText = useAutoLocalizedText(text);
-  return (
-    <span dir="auto" className={`block ${className}`}>
-      {localizedText}
-    </span>
-  );
-}
 
 export default function MedicalRecords({ user, searchTerm }: MedicalRecordsProps) {
   const { t, i18n } = useTranslation();
@@ -806,44 +795,40 @@ export default function MedicalRecords({ user, searchTerm }: MedicalRecordsProps
     );
 
   const formatHistoryDate = (date: string) => {
-    const parsedDate = new Date(date);
-    if (Number.isNaN(parsedDate.getTime())) {
-      return t("medicalRecords.board.unknownDate");
-    }
-    return new Intl.DateTimeFormat(i18n.language, {
-      dateStyle: "medium",
-      timeStyle: "short",
-    }).format(parsedDate);
+    return (
+      formatDateTime(date, i18n.language) ??
+      t("medicalRecords.board.unknownDate")
+    );
   };
 
   return (
     <div
       dir={i18n.language.startsWith("ar") ? "rtl" : "ltr"}
-      className="space-y-8 animate-in fade-in duration-300"
+      className="ui-page animate-in fade-in duration-300"
     >
       <div>
-        <h2 className="text-3xl font-bold text-primary tracking-tight font-sans">
+        <h2 className="ui-page-title">
           {t("medicalRecords.title")}
         </h2>
-        <p className="text-sm text-secondary mt-1">{t("medicalRecords.subtitle")}</p>
+        <p className="ui-page-subtitle">{t("medicalRecords.subtitle")}</p>
       </div>
 
       {notif && (
-        <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-500/20 text-emerald-800 text-sm font-semibold flex items-center gap-2">
+        <div role="status" className="ui-notice ui-notice--success">
           <CheckCircle className="w-5 h-5 text-emerald-600 shrink-0" />
           <span>{t(notif)}</span>
         </div>
       )}
 
       {(errorMsg || directoryError) && (
-        <div role="alert" className="p-4 rounded-xl bg-rose-50 border border-rose-500/20 text-rose-800 text-sm font-semibold flex items-center gap-2">
+        <div role="alert" className="ui-notice ui-notice--error">
           <ShieldAlert className="w-5 h-5 text-rose-600 shrink-0" />
           <span>{t(errorMsg ?? directoryError ?? "medicalRecords.errors.fetchFailed")}</span>
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        <div className="lg:col-span-4 bg-white p-6 rounded-2xl border border-outline-variant h-fit">
+      <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
+        <div className="ui-card h-fit p-5 sm:p-6 lg:col-span-4">
           <h3 className="text-sm font-bold uppercase tracking-wider text-primary border-b border-slate-100 pb-3.5 mb-5 flex items-center gap-2">
             <FileSignature className="w-4.5 h-4.5" />
             <span>{t("medicalRecords.form.title")}</span>
@@ -899,11 +884,12 @@ export default function MedicalRecords({ user, searchTerm }: MedicalRecordsProps
               <textarea
                 id="record-diagnosis"
                 required
+                dir="auto"
                 value={diagnosis}
                 onChange={(event) => setDiagnosis(event.target.value)}
                 rows={3}
                 placeholder={t("medicalRecords.form.diagnosisPlaceholder")}
-                className="w-full px-3.5 py-2.5 bg-surface border border-outline-variant rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all text-xs font-sans resize-none text-start"
+                className="ui-control resize-none text-start text-xs"
               />
             </div>
 
@@ -913,11 +899,12 @@ export default function MedicalRecords({ user, searchTerm }: MedicalRecordsProps
               </label>
               <textarea
                 id="record-treatment-plan"
+                dir="auto"
                 value={treatmentPlan}
                 onChange={(event) => setTreatmentPlan(event.target.value)}
                 rows={3}
                 placeholder={t("medicalRecords.form.treatmentPlanPlaceholder")}
-                className="w-full px-3.5 py-2.5 bg-surface border border-outline-variant rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all text-xs font-sans resize-none text-start"
+                className="ui-control resize-none text-start text-xs"
               />
             </div>
 
@@ -928,10 +915,11 @@ export default function MedicalRecords({ user, searchTerm }: MedicalRecordsProps
               <input
                 id="record-xray-path"
                 type="text"
+                dir="ltr"
                 value={xRayImagePath}
                 onChange={(event) => setXRayImagePath(event.target.value)}
                 placeholder={t("medicalRecords.form.xRayImagePathPlaceholder")}
-                className="w-full px-3.5 py-2.5 bg-surface border border-outline-variant rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all text-sm font-sans text-start"
+                className="ui-control text-start"
               />
             </div>
 
@@ -945,8 +933,8 @@ export default function MedicalRecords({ user, searchTerm }: MedicalRecordsProps
           </form>
         </div>
 
-        <div className="lg:col-span-8 bg-white rounded-2xl border border-outline-variant shadow-sm overflow-hidden flex flex-col">
-          <div className="px-6 py-4 border-b border-outline-variant flex justify-between items-center bg-slate-50">
+        <div className="ui-card flex min-w-0 flex-col overflow-hidden lg:col-span-8">
+          <div className="ui-card-header">
             <h4 className="text-base font-bold text-primary flex items-center gap-2">
               <ClipboardList className="w-5 h-5 text-primary" />
               <span>{t("medicalRecords.table.title")}</span>
@@ -956,21 +944,26 @@ export default function MedicalRecords({ user, searchTerm }: MedicalRecordsProps
             </span>
           </div>
 
-          <div className="overflow-x-auto">
+          <div
+            className="ui-table-scroll"
+            role="region"
+            aria-label={t("medicalRecords.table.title")}
+            tabIndex={0}
+          >
             {loading ? (
-              <div className="p-16 text-center text-secondary text-xs uppercase tracking-widest font-semibold">
+              <FeedbackState variant="loading">
                 {t("medicalRecords.table.loading")}
-              </div>
+              </FeedbackState>
             ) : records.length === 0 ? (
-              <div className="p-16 text-center text-secondary font-semibold">
+              <FeedbackState variant="empty">
                 {t("medicalRecords.table.noRecords")}
-              </div>
+              </FeedbackState>
             ) : filteredRecords.length === 0 ? (
-              <div className="p-16 text-center text-secondary font-semibold">
+              <FeedbackState variant="empty">
                 {t("medicalRecords.table.noSearchResults", { term: searchTerm })}
-              </div>
+              </FeedbackState>
             ) : (
-              <table className="w-full border-collapse">
+              <table className="ui-data-table">
                 <thead className="bg-[#f8fafc] border-b border-outline-variant">
                   <tr className="select-none">
                     <th className="px-5 py-3 text-xs font-bold text-secondary uppercase tracking-wider font-sans text-start">{t("medicalRecords.table.recordId")}</th>
@@ -1174,7 +1167,7 @@ export default function MedicalRecords({ user, searchTerm }: MedicalRecordsProps
                                       placeholder={t(
                                         "medicalRecords.prescriptions.medicationPlaceholder",
                                       )}
-                                      className="w-full rounded-lg border border-outline-variant bg-white px-3 py-2 text-sm text-on-surface outline-none focus:border-primary focus:ring-2 focus:ring-primary"
+                                      className="ui-control"
                                     />
                                   </label>
                                   <label className="space-y-1 text-xs font-semibold text-on-surface-variant">
@@ -1190,7 +1183,7 @@ export default function MedicalRecords({ user, searchTerm }: MedicalRecordsProps
                                       placeholder={t(
                                         "medicalRecords.prescriptions.dosagePlaceholder",
                                       )}
-                                      className="w-full rounded-lg border border-outline-variant bg-white px-3 py-2 text-sm text-on-surface outline-none focus:border-primary focus:ring-2 focus:ring-primary"
+                                      className="ui-control"
                                     />
                                   </label>
                                   <label className="space-y-1 text-xs font-semibold text-on-surface-variant sm:col-span-2">
@@ -1206,7 +1199,7 @@ export default function MedicalRecords({ user, searchTerm }: MedicalRecordsProps
                                       placeholder={t(
                                         "medicalRecords.prescriptions.notesPlaceholder",
                                       )}
-                                      className="w-full resize-y rounded-lg border border-outline-variant bg-white px-3 py-2 text-sm text-on-surface outline-none focus:border-primary focus:ring-2 focus:ring-primary"
+                                      className="ui-control resize-y"
                                     />
                                   </label>
                                   <button

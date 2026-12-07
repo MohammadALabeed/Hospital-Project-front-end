@@ -128,7 +128,11 @@ export default function Login({ onLoginSuccess }: LoginProps) {
       dir={isRtl ? "rtl" : "ltr"}
       className={`relative min-h-screen w-full bg-surface text-on-surface select-none flex flex-col items-center justify-center p-4 ${isRtl ? "text-right" : "text-left"}`}
     >
-      <div className={`absolute top-6 ${isRtl ? "left-6" : "right-6"} z-50`}>
+      <div
+        className={`absolute top-4 z-50 sm:top-6 ${
+          isRtl ? "left-4 sm:left-6" : "right-4 sm:right-6"
+        }`}
+      >
         <button
           type="button"
           onClick={toggleLanguage}
@@ -145,7 +149,7 @@ export default function Login({ onLoginSuccess }: LoginProps) {
       </div>
 
       {/* صندوق تسجيل الدخول */}
-      <div className="relative z-10 w-full max-w-115 flex flex-col items-center">
+      <div className="relative z-10 flex w-full max-w-md flex-col items-center">
         <div className="mb-8 text-center">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary text-white mb-4 shadow-xl shadow-primary/25 cursor-pointer hover:scale-105 transition-transform duration-300">
             <BriefcaseMedical className="w-8 h-8" />
@@ -156,7 +160,7 @@ export default function Login({ onLoginSuccess }: LoginProps) {
         </div>
 
         {/*الحاوية الخارجية لبطاقة تسجيل الدخول*/}
-        <div className="w-full bg-white border border-outline-variant rounded-2xl shadow-xl shadow-black/4 overflow-hidden transition-all duration-300 hover:shadow-2xl">
+        <div className="ui-card w-full overflow-hidden">
           {/*شريط الحالة العلوي */}
           <div
             className={`bg-primary/5 px-6 py-3.5 border-b border-outline-variant flex items-center justify-between ${isRtl ? "flex-row-reverse" : ""}`}
@@ -182,7 +186,7 @@ export default function Login({ onLoginSuccess }: LoginProps) {
           </div>
 
           {/*العناصر النصية الترحيبية داخل البطاقة*/}
-          <div className="p-8 md:p-10">
+          <div className="p-5 sm:p-8">
             <header className="mb-6">
               <h2 className="text-2xl font-bold text-on-surface tracking-tight">
                 {t("login.title")}
@@ -192,7 +196,7 @@ export default function Login({ onLoginSuccess }: LoginProps) {
             {/*صندوق التنبيه بالأخطاء الديناميكي*/}
             {errorMsg && (
               <div
-                className={`mb-6 p-4 rounded-lg bg-red-50 border border-red-200 flex gap-3 text-sm text-red-600 select-text ${isRtl ? "flex-row-reverse" : ""}`}
+                className="ui-notice ui-notice--error mb-6 select-text"
               >
                 <ShieldCheck className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
                 <span dir="auto" className="font-semibold leading-snug">
@@ -227,7 +231,7 @@ export default function Login({ onLoginSuccess }: LoginProps) {
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     placeholder={t("login.usernameLabel")}
-                    className={`block w-full ${isRtl ? "pr-10 pl-10 text-right" : "pl-10 pr-10 text-left"} py-3 bg-white border border-outline-variant rounded-lg font-sans text-sm text-on-surface placeholder:text-slate-300 focus:outline-none focus:ring-2 focus:ring-primary transition-all shadow-inner`}
+                    className={`ui-control block py-3 font-sans placeholder:text-slate-400 ${isRtl ? "pr-10 pl-10 text-right" : "pl-10 pr-10 text-left"}`}
                   />
                 </div>
               </div>
@@ -257,11 +261,12 @@ export default function Login({ onLoginSuccess }: LoginProps) {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className={`block w-full ${isRtl ? "pr-16 pl-10 text-right" : "pl-16 pr-10 text-left"} py-3 bg-white border border-outline-variant rounded-lg font-sans text-sm text-on-surface placeholder:text-slate-300 focus:outline-none focus:ring-2 focus:ring-primary transition-all shadow-inner`}
+                    className={`ui-control block py-3 font-sans placeholder:text-slate-400 ${isRtl ? "pr-16 pl-10 text-right" : "pl-16 pr-10 text-left"}`}
                   />
 
                   <button
                     type="button"
+                    aria-label={t(showPassword ? "login.hidePassword" : "login.showPassword")}
                     onClick={() => setShowPassword(!showPassword)}
                     className={`absolute inset-y-0 ${isRtl ? "right-0 pr-3.5" : "left-0 pl-3.5"} flex items-center text-slate-400 hover:text-primary transition-colors focus:outline-none`}
                   >
@@ -311,7 +316,7 @@ export default function Login({ onLoginSuccess }: LoginProps) {
               <button
                 type="submit"
                 disabled={loading}
-                className={`w-full bg-primary text-white py-3.5 rounded-lg font-semibold text-sm hover:bg-primary/90 transition-all active:scale-[0.99] shadow-lg shadow-primary/10 flex items-center justify-center gap-2 group cursor-pointer disabled:opacity-50 ${isRtl ? "flex-row-reverse" : ""}`}
+                className={`min-h-11 w-full rounded-lg bg-primary py-3.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary/90 active:scale-[0.99] flex items-center justify-center gap-2 group cursor-pointer disabled:opacity-50 ${isRtl ? "flex-row-reverse" : ""}`}
               >
                 {loading ? (
                   <>
