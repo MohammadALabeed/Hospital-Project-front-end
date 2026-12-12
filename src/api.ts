@@ -56,6 +56,11 @@ export const getApiErrorMessage = (error: unknown): string | null => {
   );
 };
 
+export const getApiErrorStatus = (error: unknown): number | null => {
+  if (!isAxiosError(error)) return null;
+  return error.response?.status ?? null;
+};
+
 // 2. معترض الاستجابات (Response Interceptor) للتعامل المركزي مع انتهاء الجلسة
 apiClient.interceptors.response.use(
   (response) => response,

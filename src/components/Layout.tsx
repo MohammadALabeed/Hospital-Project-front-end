@@ -42,6 +42,7 @@ interface QuickSearchResult {
 interface QuickSearchSource {
   data: unknown;
   idField: string;
+  patientIdField?: string;
   nameFields: string[];
   searchFields: string[];
   category: string;
@@ -71,6 +72,7 @@ const buildQuickSearchResults = (
 ): QuickSearchResult[] => {
   const normalizedQuery = query.trim().toLocaleLowerCase();
   const results: QuickSearchResult[] = [];
+  const seenPatientIds = new Set<string>();
 
   sources.forEach((source) => {
     getSearchRecords(source.data).forEach((record) => {
@@ -88,6 +90,12 @@ const buildQuickSearchResults = (
         .join(" ")
         .toLocaleLowerCase();
       if (!searchableText.includes(normalizedQuery)) return;
+
+      const patientId = source.patientIdField
+        ? getSearchText(record[source.patientIdField])
+        : "";
+      if (patientId && seenPatientIds.has(patientId)) return;
+      if (patientId) seenPatientIds.add(patientId);
 
       results.push({
         key: `${source.tab}:${id}`,
@@ -178,6 +186,7 @@ export default function Layout({
           {
             data: patientsResponse.data,
             idField: "PatientID",
+            patientIdField: "PatientID",
             nameFields: ["PatientName", "FullName"],
             searchFields: ["UserID", "Email", "Address", "BloodType"],
             category: t("layout.sidebar.patients"),
@@ -186,6 +195,7 @@ export default function Layout({
           {
             data: appointmentsResponse.data,
             idField: "AppointmentID",
+            patientIdField: "PatientID",
             nameFields: ["PatientName", "DoctorName"],
             searchFields: [
               "PatientID",
@@ -201,6 +211,7 @@ export default function Layout({
           {
             data: recordsResponse.data,
             idField: "RecordID",
+            patientIdField: "PatientID",
             nameFields: ["PatientName"],
             searchFields: [
               "PatientID",

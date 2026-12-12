@@ -143,6 +143,7 @@
       "fetchFailed": "Failed to query patients records from central Node.js/SQL hub.",
       "updateFailed": "Could not update the patient details.",
       "deleteFailed": "Could not delete the patient record.",
+      "deleteConflict": "Cannot delete this patient because linked records still exist.",
       "bloodTypeRequired": "Please select a blood type.",
       "personalInfoLookupFailed": "Could not load this patient's personal information for editing."
     },
@@ -429,7 +430,8 @@
       "directoryFetchFailed": "Unable to load patient and doctor lists.",
       "saveFailed": "Failed to save appointment. Please try again.",
       "updateFailed": "Failed to update appointment status.",
-      "deleteFailed": "Failed to delete appointment."
+      "deleteFailed": "Failed to delete appointment.",
+      "deleteConflict": "Cannot delete this appointment because linked records still exist."
     },
     "notifications": {
       "saved": "Appointment scheduled successfully.",

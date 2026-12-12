@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Calendar, CheckCircle2, Clock, Loader2, Pencil, Plus, Save, ShieldAlert, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { apiClient } from "../api.js";
+import { apiClient, getApiErrorMessage, getApiErrorStatus } from "../api.js";
 import {
   getPersonLabel,
   parseDirectoryPeople,
@@ -257,7 +257,11 @@ export default function Appointments({ user, searchTerm }: AppointmentsProps) {
       showNotification("appointments.notifications.deleted");
     } catch (error) {
       console.error("Failed to delete appointment:", error);
-      setActionError("appointments.errors.deleteFailed");
+      setActionError(
+        getApiErrorStatus(error) === 409
+          ? getApiErrorMessage(error) ?? "appointments.errors.deleteConflict"
+          : "appointments.errors.deleteFailed",
+      );
     } finally {
       setWorkingAppointmentId(null);
     }
@@ -364,7 +368,11 @@ export default function Appointments({ user, searchTerm }: AppointmentsProps) {
       {(errorMsg || actionError) && (
         <div role="alert" className="ui-notice ui-notice--error">
           <ShieldAlert className="h-5 w-5 shrink-0 text-rose-600" />
-          <span>{t(actionError ?? errorMsg ?? "appointments.errors.fetchFailed")}</span>
+          <span>
+            {t(actionError ?? errorMsg ?? "appointments.errors.fetchFailed", {
+              defaultValue: actionError ?? errorMsg ?? "appointments.errors.fetchFailed",
+            })}
+          </span>
         </div>
       )}
 

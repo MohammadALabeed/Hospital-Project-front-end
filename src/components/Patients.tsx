@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Pencil, Plus, ShieldAlert, Trash2, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { apiClient } from "../api.js";
+import { apiClient, getApiErrorMessage, getApiErrorStatus } from "../api.js";
 import { RoleID, type PatientRecord, type UserSession } from "../types.js";
 import { formatDisplayName } from "../i18n.js";
 import AutoLocalizedValue from "./AutoLocalizedValue.jsx";
@@ -213,7 +213,11 @@ export default function Patients({ user, searchTerm }: PatientsProps) {
       showNotification("patients.notifications.deleted");
     } catch (error) {
       console.error("Failed to delete patient:", error);
-      setActionError("patients.errors.deleteFailed");
+      setActionError(
+        getApiErrorStatus(error) === 409
+          ? getApiErrorMessage(error) ?? "patients.errors.deleteConflict"
+          : "patients.errors.deleteFailed",
+      );
     } finally {
       setWorkingPatientId(null);
     }
@@ -255,7 +259,11 @@ export default function Patients({ user, searchTerm }: PatientsProps) {
       {(errorMsg || actionError) && (
         <div role="alert" className="ui-notice ui-notice--error">
           <ShieldAlert className="h-5 w-5 shrink-0 text-rose-600" />
-          <span>{t(actionError ?? errorMsg ?? "patients.errors.fetchFailed")}</span>
+          <span>
+            {t(actionError ?? errorMsg ?? "patients.errors.fetchFailed", {
+              defaultValue: actionError ?? errorMsg ?? "patients.errors.fetchFailed",
+            })}
+          </span>
         </div>
       )}
 
