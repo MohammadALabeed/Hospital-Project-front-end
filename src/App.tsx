@@ -1,3 +1,5 @@
+//يدير حالة تسجيل الدخول، ويتحكم أي شاشة تنعرض للمستخدم
+
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import Login from "./components/Login";
@@ -25,7 +27,9 @@ const isUserSession = (value: unknown): value is UserSession => {
     typeof session.username === "string" &&
     typeof session.fullName === "string" &&
     typeof session.roleId === "number" &&
-    ["Admin", "Doctor", "Employee", "Patient"].includes(String(session.roleName))
+    ["Admin", "Doctor", "Employee", "Patient"].includes(
+      String(session.roleName),
+    )
   );
 };
 
@@ -62,7 +66,9 @@ export default function App() {
 
   const isRtl = i18n.language === "ar";
 
-  const [session, setSession] = useState<UserSession | null>(() => readStoredSession());
+  const [session, setSession] = useState<UserSession | null>(() =>
+    readStoredSession(),
+  );
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [authCheckError, setAuthCheckError] = useState<string | null>(null);
 

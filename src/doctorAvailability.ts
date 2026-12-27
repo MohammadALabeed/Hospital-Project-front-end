@@ -1,3 +1,4 @@
+// يحتوي منطق فحص توفر الطبيب (أوقات دوامه، أو إذا عنده موعد متعارض قبل ما تحجز لمريض).
 export interface DoctorAppointmentStatus {
   DoctorID: number | string;
   Status: string;

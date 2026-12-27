@@ -44,7 +44,7 @@
       "appointments": "Appointments Schedule",
       "medicalRecords": "Medical Records",
       "doctors": "Doctors Staff",
-      "systemBrand": "Hospital System",
+      "systemBrand": "Smart Medical Board CDSS",
       "logout": "Log Out Session"
     },
     "roles": {
@@ -136,7 +136,10 @@
       "registerButton": "Register New Patient"
     },
     "notifications": {
-      "registered": "Patient {{name}} successfully registered! ID Assigned: {{id}}"
+      "registered": "Patient {{name}} successfully registered! ID Assigned: {{id}}",
+      "created": "Patient added successfully.",
+      "updated": "Patient details updated successfully.",
+      "deleted": "Patient record deleted."
     },
     "errors": {
       "schemaError": "API returned unexpected patient schema formatting.",
@@ -184,11 +187,6 @@
       "save": "Save",
       "cancel": "Cancel",
       "delete": "Delete patient"
-    },
-    "notifications": {
-      "created": "Patient added successfully.",
-      "updated": "Patient details updated successfully.",
-      "deleted": "Patient record deleted."
     },
     "status": {
       "stable": "Stable",

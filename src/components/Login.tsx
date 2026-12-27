@@ -157,6 +157,9 @@ export default function Login({ onLoginSuccess }: LoginProps) {
           <h1 className="text-3xl font-bold text-primary tracking-tight font-sans">
             {t("common.brandName")}
           </h1>
+          <p className="mt-1.5 text-xs font-semibold text-secondary">
+            {t("layout.sidebar.systemBrand")}
+          </p> 
         </div>
 
         {/*الحاوية الخارجية لبطاقة تسجيل الدخول*/}
