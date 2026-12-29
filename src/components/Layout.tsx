@@ -119,7 +119,9 @@ export default function Layout({
   onSearchChange,
 }: LayoutProps) {
   const { t, i18n } = useTranslation();
-  const [serverOnline, setServerOnline] = useState(false);
+  const [serverStatus, setServerStatus] = useState<"checking" | "online" | "offline">(
+    "checking",
+  );
   const [showQuickGuide, setShowQuickGuide] = useState(false);
   const [quickSearchResults, setQuickSearchResults] = useState<QuickSearchResult[]>([]);
   const [quickSearchLoading, setQuickSearchLoading] = useState(false);
@@ -129,11 +131,12 @@ export default function Layout({
   useEffect(() => {
     let isMounted = true;
     const checkServerStatus = async () => {
+      if (isMounted) setServerStatus("checking");
       try {
         await apiClient.get("/health", { timeout: 5000 });
-        if (isMounted) setServerOnline(true);
+        if (isMounted) setServerStatus("online");
       } catch {
-        if (isMounted) setServerOnline(false);
+        if (isMounted) setServerStatus("offline");
       }
     };
 
@@ -541,18 +544,28 @@ export default function Layout({
               role="status"
               aria-live="polite"
               className={`flex min-h-9 items-center gap-2 rounded-full border px-2.5 py-1.5 text-xs font-bold select-none sm:px-3 ${
-                serverOnline
+                serverStatus === "online"
                   ? "bg-emerald-50 border-emerald-500/20 text-emerald-700"
-                  : "bg-rose-50 border-rose-500/20 text-rose-700"
+                  : serverStatus === "checking"
+                    ? "bg-slate-50 border-outline-variant text-secondary"
+                    : "bg-rose-50 border-rose-500/20 text-rose-700"
               }`}
             >
               <span
-                className={`w-2 h-2 rounded-full ${serverOnline ? "bg-emerald-500 animate-pulse" : "bg-rose-500"}`}
+                className={`w-2 h-2 rounded-full ${
+                  serverStatus === "online"
+                    ? "bg-emerald-500 animate-pulse"
+                    : serverStatus === "checking"
+                      ? "bg-secondary animate-pulse"
+                      : "bg-rose-500"
+                }`}
               />
               <span>
-                {serverOnline
+                {serverStatus === "online"
                   ? t("layout.navbar.statusOnline")
-                  : t("layout.navbar.statusOffline")}
+                  : serverStatus === "checking"
+                    ? t("layout.navbar.statusChecking")
+                    : t("layout.navbar.statusOffline")}
               </span>
             </div>
 

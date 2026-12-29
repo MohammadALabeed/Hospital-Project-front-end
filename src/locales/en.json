@@ -59,6 +59,7 @@
       "profileTooltip": "Physician Profile",
       "statusOnline": "System: Online",
       "statusOffline": "System: Offline",
+      "statusChecking": "System: Checking...",
       "noNotifications": "No new system notifications.",
       "settingsMaintenance": "Settings panel is under maintenance.",
       "documentationSupport": "Documentation and support gateway.",

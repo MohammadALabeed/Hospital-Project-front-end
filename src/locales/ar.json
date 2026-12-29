@@ -59,6 +59,7 @@
       "profileTooltip": "الملف الشخصي للطبيب",
       "statusOnline": "حالة النظام: متصل",
       "statusOffline": "حالة النظام: غير متصل",
+      "statusChecking": "حالة النظام: جارٍ التحقق...",
       "noNotifications": "لا توجد إشعارات جديدة للنظام.",
       "settingsMaintenance": "لوحة الإعدادات قيد الصيانة.",
       "documentationSupport": "بوابة التوثيق والدعم.",

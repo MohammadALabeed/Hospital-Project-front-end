@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Pencil, Plus, ShieldAlert, Trash2, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { apiClient, getApiErrorMessage, getApiErrorStatus } from "../api.js";
+import { apiClient, getApiErrorStatus } from "../api.js";
 import { RoleID, type PatientRecord, type UserSession } from "../types.js";
 import { formatDisplayName } from "../i18n.js";
 import AutoLocalizedValue from "./AutoLocalizedValue.jsx";
@@ -215,7 +215,7 @@ export default function Patients({ user, searchTerm }: PatientsProps) {
       console.error("Failed to delete patient:", error);
       setActionError(
         getApiErrorStatus(error) === 409
-          ? getApiErrorMessage(error) ?? "patients.errors.deleteConflict"
+          ? "patients.errors.deleteConflict"
           : "patients.errors.deleteFailed",
       );
     } finally {

@@ -361,6 +361,7 @@ export default function MedicalRecords({ user, searchTerm }: MedicalRecordsProps
   const [directoryLoading, setDirectoryLoading] = useState(true);
   const [directoryError, setDirectoryError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isSavingRecord, setIsSavingRecord] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [patientId, setPatientId] = useState("");
   const [doctorId, setDoctorId] = useState("");
@@ -491,6 +492,7 @@ export default function MedicalRecords({ user, searchTerm }: MedicalRecordsProps
 
   const handleCreateRecord = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isSavingRecord) return;
     const parsedPatientId = Number(patientId);
     const parsedDoctorId = Number(doctorId);
     if (
@@ -512,6 +514,7 @@ export default function MedicalRecords({ user, searchTerm }: MedicalRecordsProps
     };
 
     setErrorMsg(null);
+    setIsSavingRecord(true);
     try {
       const response = await apiClient.post("/medical-records", payload);
       const createdRecord: unknown = response.data?.data;
@@ -529,6 +532,8 @@ export default function MedicalRecords({ user, searchTerm }: MedicalRecordsProps
     } catch (error) {
       console.error("Failed to save medical record:", error);
       setErrorMsg("medicalRecords.errors.saveFailed");
+    } finally {
+      setIsSavingRecord(false);
     }
   };
 
@@ -925,9 +930,14 @@ export default function MedicalRecords({ user, searchTerm }: MedicalRecordsProps
 
             <button
               type="submit"
-              className="w-full bg-primary text-white py-3 rounded-lg font-bold text-xs hover:bg-primary/90 transition-all flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
+              disabled={isSavingRecord}
+              className="w-full bg-primary text-white py-3 rounded-lg font-bold text-xs hover:bg-primary/90 transition-all flex items-center justify-center gap-1.5 shadow-sm cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
             >
-              <Save className="w-4 h-4" />
+              {isSavingRecord ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Save className="w-4 h-4" />
+              )}
               <span>{t("medicalRecords.form.save")}</span>
             </button>
           </form>

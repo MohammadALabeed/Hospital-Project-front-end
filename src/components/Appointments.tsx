@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Calendar, CheckCircle2, Clock, Loader2, Pencil, Plus, Save, ShieldAlert, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { apiClient, getApiErrorMessage, getApiErrorStatus } from "../api.js";
+import { apiClient, getApiErrorStatus } from "../api.js";
 import {
   getPersonLabel,
   parseDirectoryPeople,
@@ -83,6 +83,7 @@ export default function Appointments({ user, searchTerm }: AppointmentsProps) {
   const [doctorId, setDoctorId] = useState("");
   const [appointmentDate, setAppointmentDate] = useState("");
   const [status, setStatus] = useState<AppointmentStatus>("Scheduled");
+  const [isSavingAppointment, setIsSavingAppointment] = useState(false);
   const [workingAppointmentId, setWorkingAppointmentId] = useState<string | null>(null);
 
   const sortedAppointments = useMemo(
@@ -154,6 +155,7 @@ export default function Appointments({ user, searchTerm }: AppointmentsProps) {
 
   const handleScheduleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isSavingAppointment) return;
     const parsedPatientId = Number(patientId);
     const parsedDoctorId = Number(doctorId);
     if (
@@ -181,6 +183,7 @@ export default function Appointments({ user, searchTerm }: AppointmentsProps) {
     };
 
     setActionError(null);
+    setIsSavingAppointment(true);
     try {
       const response = await apiClient.post("/appointments", payload);
       const createdAppointment: unknown = response.data?.data;
@@ -200,6 +203,8 @@ export default function Appointments({ user, searchTerm }: AppointmentsProps) {
     } catch (error) {
       console.error("Failed to create appointment:", error);
       setActionError("appointments.errors.saveFailed");
+    } finally {
+      setIsSavingAppointment(false);
     }
   };
 
@@ -259,7 +264,7 @@ export default function Appointments({ user, searchTerm }: AppointmentsProps) {
       console.error("Failed to delete appointment:", error);
       setActionError(
         getApiErrorStatus(error) === 409
-          ? getApiErrorMessage(error) ?? "appointments.errors.deleteConflict"
+          ? "appointments.errors.deleteConflict"
           : "appointments.errors.deleteFailed",
       );
     } finally {
@@ -468,9 +473,14 @@ export default function Appointments({ user, searchTerm }: AppointmentsProps) {
             </div>
             <button
               type="submit"
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary py-3 text-xs font-bold text-white shadow-sm transition-colors hover:bg-primary/90"
+              disabled={isSavingAppointment}
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary py-3 text-xs font-bold text-white shadow-sm transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              <Save className="h-4 w-4" />
+              {isSavingAppointment ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Save className="h-4 w-4" />
+              )}
               {t("appointments.form.saveButton")}
             </button>
           </form>

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Loader2, Save, ShieldAlert, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { apiClient, getApiErrorMessage } from "../api.js";
+import { apiClient } from "../api.js";
 import { RoleID } from "../types.js";
 
 interface DoctorModalProps {
@@ -138,14 +138,7 @@ export default function DoctorModal({ onClose, onCreated }: DoctorModalProps) {
       onCreated();
     } catch (error) {
       console.error(`Failed to create doctor during ${failedStep} step:`, error);
-      const serverMessage = getApiErrorMessage(error);
-      if (serverMessage?.trim()) {
-        setErrorMsg(serverMessage);
-      } else if (error instanceof Error && error.message) {
-        setErrorMsg(error.message);
-      } else {
-        setErrorMsg(t(`doctors.errors.${failedStep}CreateFailed`));
-      }
+      setErrorMsg(t(`doctors.errors.${failedStep}CreateFailed`));
     } finally {
       setLoading(false);
     }

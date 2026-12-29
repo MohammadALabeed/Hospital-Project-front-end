@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Loader2, Save, ShieldAlert, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { apiClient, getApiErrorMessage } from "../api.js";
+import { apiClient } from "../api.js";
 import { PatientRecord } from "../types.js";
 
 interface PatientModalProps {
@@ -160,7 +160,7 @@ export default function PatientModal({
         });
       } catch (error) {
         console.error("Failed to update patient:", error);
-        setErrorMsg(getApiErrorMessage(error) ?? t("patientModal.errors.updateFailed"));
+        setErrorMsg(t("patientModal.errors.updateFailed"));
       } finally {
         setLoading(false);
       }
@@ -187,7 +187,7 @@ export default function PatientModal({
       onSaveSuccess(isPatientRecord(createdPatient) ? createdPatient : null);
     } catch (error) {
       console.error("Failed to create patient:", error);
-      setErrorMsg(getApiErrorMessage(error) ?? t("patientModal.errors.saveFailed"));
+      setErrorMsg(t("patientModal.errors.saveFailed"));
     } finally {
       setLoading(false);
     }
